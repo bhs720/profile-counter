@@ -17,7 +17,7 @@ namespace TIFPDFCounter.Tests
             }
             else if (RepoLayout.TestFilesDirectory == null)
             {
-                Skip = "The 'test files' directory was not found.";
+                Skip = "The 'test-files' directory was not found.";
             }
         }
     }
