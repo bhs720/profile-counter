@@ -4,7 +4,6 @@ using System.Linq;
 using System.Text;
 using System.Drawing;
 using System.Windows.Forms;
-using System.Xml.Serialization;
 using System.IO;
 using System.Reflection;
 
@@ -14,7 +13,7 @@ namespace TIFPDFCounter
     {
         readonly static string appData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ProFile Counter");
         readonly static string settingsFilename = "UserSettings.xml";
-        readonly static string settingsFile = Path.Combine(appData, settingsFilename);
+        readonly static SettingsFile<UserSettings> file = new SettingsFile<UserSettings>(Path.Combine(appData, settingsFilename));
         
         public static UserSettings Current { get; private set; }
 
@@ -25,44 +24,24 @@ namespace TIFPDFCounter
 
         public static void Load()
         {
-            try
-            {
-                using (var stream = new FileStream(settingsFile, FileMode.Open))
-                {
-                    var xml = new XmlSerializer(typeof(UserSettings));
-                    
-                    xml.UnknownAttribute += (sender, args) =>
-                    {
-                        System.Diagnostics.Debug.Print("UnknownAttribute: " + args.ToString());
-                        throw new Exception("Unknown attribute: " + args.Attr.Name);
-                    };
-                    xml.UnknownElement += (sender, args) =>
-                    {
-                        System.Diagnostics.Debug.Print("UnknownElement: " + args.Element.Name);
-                        throw new Exception("Unknown element: " + args.Element.Name);
-                    };
+            Current = file.Load() ?? DefaultUserSettings;
 
-                    Current = xml.Deserialize(stream) as UserSettings;
-                }
-            }
-            catch (Exception)
-            {
-                MessageBox.Show("Default settings are loaded.", "Defaults", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                Current = DefaultUserSettings;
-            }
+            // Nothing is said on a first run: having no settings yet is not a problem.
+            if (!file.Unreadable)
+                return;
+
+            string message = "Your settings could not be read, so the defaults are being used.\n\n";
+            if (file.BackupPath != null)
+                message += "Your old settings were saved to:\n" + file.BackupPath;
+            else
+                message += "The settings file has been left as it is. Changes you make to the settings now will be lost when you close the program.";
+
+            MessageBox.Show(message, "Settings", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
 
         public static void Save()
         {
-            try
-            {
-                using (var stream = new FileStream(settingsFile, FileMode.Create))
-                {
-                    var xml = new XmlSerializer(typeof(UserSettings));
-                    xml.Serialize(stream, Current);
-                }
-            }
-            catch { }
+            file.Save(Current);
         }
 
         /// <summary>
