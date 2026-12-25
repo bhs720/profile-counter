@@ -286,6 +286,13 @@ namespace TIFPDFCounter
             Settings.Load();
             Size = Settings.Current.WindowSize;
             Location = Settings.Current.WindowLocation;
+
+            // Before maximizing, so that restoring the window later is safe too.
+            Bounds = WindowPlacement.EnsureReachable(Bounds, Screen.AllScreens
+                .OrderByDescending(s => s.Primary)
+                .Select(s => s.WorkingArea)
+                .ToList());
+
             WindowState = Settings.Current.WindowState;
             if (WindowState == FormWindowState.Minimized)
                 WindowState = FormWindowState.Normal;
