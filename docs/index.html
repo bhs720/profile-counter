@@ -15,6 +15,33 @@
 		</div>
 		<div class="post">
 			<div class="postDate">
+				December 25, 2026
+			</div>
+			<div class="postContent">
+				<div>Version 3.4</div>
+				<div><a href="https://github.com/bhs720/profile-counter/releases/download/v3.4/ProFileCounterSetup3.4.exe">Download Installer</a> (Windows 64-bit)</div>
+				<div><a href="https://github.com/bhs720/profile-counter/tree/v3.4">Source code</a> (<a href="https://github.com/bhs720/profile-counter/tree/v3.4#building-it">how to download and build it</a>), <a href="#license">License</a></div>
+				<div><a href="https://dotnet.microsoft.com/en-us/download/dotnet-framework/thank-you/net48-web-installer">.NET Framework 4.8</a></div>
+				<ul>
+					<li>Fixed pages being counted twice when a file already in the list was dropped again with its path written differently, such as in different capitalization</li>
+					<li>More accurate color detection, including black and white scans that were reported as color</li>
+					<li>Fixed analysis sometimes hanging before all files were finished</li>
+					<li>Files with special or non-English characters in their names can now be analyzed</li>
+					<li>Fixed &quot;compression bomb&quot; errors on some large TIFF files</li>
+					<li>Some PDF files that could not be opened before now work</li>
+					<li>Fixed wrong page sizes on computers that use a comma as the decimal separator</li>
+					<li>Web pages, e-books, SVG drawings and archives of images are no longer counted &mdash; only PDF and image files are</li>
+					<li>If your settings file cannot be read, a backup is now kept instead of it being overwritten</li>
+					<li>Removed the &quot;Default settings are loaded&quot; message shown the first time the program runs</li>
+					<li>Fixed the main window opening off screen after a monitor is disconnected or rearranged</li>
+					<li>The processing window now shows how many files failed</li>
+					<li>Added explanatory tooltips to the settings window</li>
+					<li>Updated the PDF engine to MuPDF 1.28.2</li>
+				</ul>
+			</div>
+		</div>
+		<div class="post">
+			<div class="postDate">
 				July 2, 2023
 			</div>
 			<div class="postContent">
@@ -70,7 +97,9 @@
 				<div><a href="https://www.microsoft.com/en-us/download/details.aspx?id=30653">.NET Framework 4.5</a></div>
 			</div>
 		</div>
-		
+		<div id="license">
+			ProFile Counter is free software under the <a href="https://github.com/bhs720/profile-counter/blob/master/LICENSE">GNU Affero General Public License, version 3</a>. It reads PDF and image files with a modified version of <a href="https://mupdf.com/">MuPDF</a>, which is under the same license. The <a href="https://github.com/bhs720/profile-counter">source code</a> is on GitHub, with <a href="https://github.com/bhs720/profile-counter/tags">a tag for each version</a>.
+		</div>
 	</div>
 </body>
 </html>
