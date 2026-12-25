@@ -60,6 +60,9 @@ Source: "..\app\x64\Release\System.Runtime.CompilerServices.Unsafe.dll"; DestDir
 Source: "..\app\x64\Release\ProFile Counter.exe.config"; DestDir: "{app}"; Flags: ignoreversion
 ; NOTE: Don't use "Flags: ignoreversion" on any shared system files
 Source: "..\app\gui\tpcIcon.ico"; DestDir: "{app}"
+; The licenses require both of these to come with the program.
+Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
+Source: "THIRD-PARTY-NOTICES.txt"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"

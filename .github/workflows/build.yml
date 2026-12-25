@@ -147,6 +147,10 @@ jobs:
           while ($expected.Split('.').Count -lt 4) { $expected += '.0' }
           if ($installed -ne $expected) { throw "Installed version $installed, expected $expected." }
 
+          foreach ($file in 'LICENSE.txt', 'THIRD-PARTY-NOTICES.txt') {
+              if (-not (Test-Path "$dir\$file")) { throw "The installer left out $file." }
+          }
+
           $sample = (Get-ChildItem test-files -Filter '330500-004*.pdf').FullName
           $output = & "$dir\pfc-tool.exe" $sample 0.25 1
           if ($LASTEXITCODE -ne 0 -or $output[0] -ne 'PageCount=18 BookmarkCount=3') {
@@ -280,13 +284,28 @@ jobs:
           $releases = (Invoke-Gh release list --limit 100 --json 'tagName,isDraft') -join '' | ConvertFrom-Json
           $existing = $releases | Where-Object tagName -eq $tag
 
+          $repo = "https://github.com/$env:GH_REPO"
+          $notes = Join-Path $env:RUNNER_TEMP 'notes.md'
+          @"
+          What is new: https://bhs720.github.io/profile-counter/
+
+          Free software under the [GNU Affero General Public License, version 3]($repo/blob/$tag/LICENSE). To get the source code of this version, including MuPDF:
+
+          ``````
+          git clone --recurse-submodules --branch $tag $repo.git
+          ``````
+
+          The "Source code" downloads below do not include MuPDF.
+          "@ | Set-Content $notes
+
           if (-not $existing) {
               Invoke-Gh release create $tag $setup[0].FullName --draft --verify-tag `
                   --title "Version $env:VERSION" `
-                  --notes 'What is new: https://bhs720.github.io/profile-counter/'
+                  --notes-file $notes
           }
           elseif ($existing.isDraft) {
               Invoke-Gh release upload $tag $setup[0].FullName --clobber
+              Invoke-Gh release edit $tag --notes-file $notes
           }
           else {
               throw "$tag is already published. Its installer will not be replaced."
