@@ -80,7 +80,7 @@ Everything else mupdf can open is deliberately excluded. The reflowable formats 
 
 Dropping handlers is not sufficient on its own. mupdf's PDF repair scans a file for a `%PDF` marker and rebuilds a document from whatever it finds, so a `.zip` full of PDFs was reported as a document carrying the page count of the first one inside — and `pdf_document_handler` obviously cannot be dropped. `archive_kind()` therefore reads the first 262 bytes (enough to reach TAR's `ustar` magic at offset 257) and refuses ZIP, 7-Zip, RAR, gzip, bzip2, xz and TAR containers before `fz_open_document` sees the file. Recognition is by magic number, not extension, so a renamed archive is still caught. The ZIP signature also covers `.docx`/`.xlsx`/`.pptx`/`.epub`, which are ZIP containers.
 
-This is a blocklist of container formats rather than an allowlist of known-good headers, and deliberately so: genuinely damaged PDFs may carry garbage before their `%PDF` marker, and mupdf repairs them successfully. `test files/` and the wider problem-file corpus depend on that repair path continuing to work.
+This is a blocklist of container formats rather than an allowlist of known-good headers, and deliberately so: genuinely damaged PDFs may carry garbage before their `%PDF` marker, and mupdf repairs them successfully. `test-files/` and the wider problem-file corpus depend on that repair path continuing to work.
 
 ## The pfc-tool.exe stdout protocol
 
@@ -160,7 +160,7 @@ Most are hermetic: a fake `IPfcToolProcess` drives the analyzer's three completi
 signals in every order, a fake factory drives the batch's pool invariants, and the
 protocol parser is tested as a pure function under a comma-decimal culture.
 
-A handful of integration tests run the real `pfc-tool.exe` over `test files/`. They find
+A handful of integration tests run the real `pfc-tool.exe` over `test-files/`. They find
 it by walking up to `app\x64\{Release,Debug}\` and **report as skipped, not failed, when
 it has not been built** — so a C# change does not require the multi-minute native build.
 They assert protocol conformance only. Colour classification is verified by the
@@ -197,4 +197,4 @@ that directory, and the xunit and testhost assemblies must never land in it.
 - `docs/` is the GitHub Pages update-check + download site (`index.html`, `latest_version.json`) — `Settings.DefaultUserSettings.AppUpdateJsonUrl` points at it, and `MainForm` polls it on startup when `CheckForProgramUpdates` is set.
 - `installer/script.iss` is an Inno Setup script that packages the Release|x64 output (`ProFile Counter.exe`, `pfc-tool.exe`, `Newtonsoft.Json.dll`) into the distributable installer. Bump `MyAppVersion` there together with `AssemblyVersion` in `app/gui/Properties/AssemblyInfo.cs` when cutting a release. `AssemblyVersion` is the real product version; the csproj no longer carries one, its old `ApplicationVersion` having been ClickOnce leftover that never matched.
 - **`docs/latest_version.json` is bumped last, and only once the release is genuinely published** — the installer built, uploaded, and linked for download from `docs/index.html`. That file is what triggers the update prompt in every running copy (`MainForm.CheckForProgramUpdates` compares it against `Application.ProductVersion`), so raising it before there is something to download points users at a release that does not exist. An `AssemblyInfo.cs`/installer/`index.html` version ahead of `latest_version.json` is the normal in-development state, **not** a bug to fix.
-- `test files/` contains sample PDFs (including a known mupdf color-detection edge case, per the filename) used for manual testing — there is no automated harness driving them.
+- `test-files/` contains sample files used for manual testing — there is no automated harness driving them. Three real-world PDFs (including a known mupdf color-detection edge case, per the filename) sit at the top; `test-files/libtiff/` holds the libtiff distribution's `pics-3.8.0` sample corpus, 66 files exercising decoder paths no PDF reaches (bilevel fax, palette, YCbCr, CMYK, CIE LogLuv, tiled and planar layouts, 2- to 64-bit depths). **`test-files/expected-results.md` records what `pfc-tool.exe` currently reports for every one of them**, including the 26 that deliberately fail, the two colour classifications that disagree with the corpus documentation, and a full `pfc-regression` comparison against the 3.3.0 binary. Consult it before assuming a page count, page size or colour verdict is a regression; update it when a change moves any of those numbers. The directory was called `test files` (with a space) until 2026-08-31 — `RepoLayout` finds it by exact name.

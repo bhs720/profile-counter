@@ -37,7 +37,7 @@ namespace TIFPDFCounter.Tests
 
                 if (TestFilesDirectory == null)
                 {
-                    string candidate = Path.Combine(dir.FullName, "test files");
+                    string candidate = Path.Combine(dir.FullName, "test-files");
                     if (Directory.Exists(candidate))
                         TestFilesDirectory = candidate;
                 }

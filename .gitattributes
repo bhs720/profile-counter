@@ -1,0 +1,4 @@
+# The libtiff sample corpus is vendored verbatim from the pics-3.8.0
+# distribution. Keep it byte-exact -- do not translate line endings in its
+# four text files (README, depth/README.txt, depth/summary.txt, depth/genimages).
+test-files/libtiff/** -text
