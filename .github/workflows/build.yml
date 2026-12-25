@@ -1,0 +1,122 @@
+# Builds both halves, runs the tests and packages the installer. Publishes nothing: the
+# installer is attached to the run as a downloadable artifact.
+name: Build
+
+on:
+  push:
+    branches: [develop]
+  pull_request:
+    branches: [develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: pwsh
+
+jobs:
+  build:
+    # Pinned, not windows-latest: this image has Visual Studio 2022 with the v142
+    # toolset that mupdf's projects hardcode, and Inno Setup.
+    runs-on: windows-2022
+    timeout-minutes: 60
+
+    steps:
+      # The runner's git converts line endings by default. Turn that off so the mupdf
+      # sources and the patches applied to them agree.
+      - name: Keep line endings as committed
+        run: git config --global core.autocrlf false
+
+      # Without submodules: mupdf is large, and only needed when pfc-tool.exe is built.
+      - uses: actions/checkout@v7
+
+      # The tree hash of app/pfc-tool covers main.c, the project files, the patches and
+      # the pinned mupdf commit, so any change to what goes into pfc-tool.exe changes it.
+      - name: Identify the native sources
+        id: native
+        run: |
+          $tree = git rev-parse HEAD:app/pfc-tool
+          if ($LASTEXITCODE -ne 0) { throw 'Could not read the app/pfc-tool tree hash.' }
+          "tree=$tree" >> $env:GITHUB_OUTPUT
+
+      - name: Restore pfc-tool.exe
+        id: cache
+        uses: actions/cache@v6
+        with:
+          path: app/x64/Release/pfc-tool.exe
+          key: pfc-tool-windows-2022-${{ steps.native.outputs.tree }}
+
+      - name: Check out mupdf
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          git submodule update --init --recursive --depth 1 --jobs 8
+          if ($LASTEXITCODE -ne 0) { throw 'Submodule checkout failed.' }
+
+      - name: Build everything
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: ./build.ps1 -Configuration Release
+
+      - name: Build the managed solution only
+        if: steps.cache.outputs.cache-hit == 'true'
+        run: dotnet build app/ProFileCounter.sln -c Release --nologo
+
+      # The integration tests skip themselves when pfc-tool.exe is missing, which would
+      # look like a pass here.
+      - name: Test
+        run: |
+          if (-not (Test-Path app/x64/Release/pfc-tool.exe)) { throw 'pfc-tool.exe was not built.' }
+          dotnet test app/ProFileCounter.sln -c Release --no-build --nologo
+
+      - name: Build the installer
+        run: |
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp installer\script.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE." }
+
+      # A file missing from the installer stops the app from starting, and nothing before
+      # this point would notice. See "Why System.Resources.Extensions ships" in CLAUDE.md.
+      - name: Install it and start the app
+        timeout-minutes: 5
+        run: |
+          $setup = @(Get-ChildItem installer/releases -Recurse -Filter *.exe)
+          if ($setup.Count -ne 1) { throw "Expected one installer, found $($setup.Count)." }
+
+          $dir = Join-Path $env:RUNNER_TEMP 'ProFile Counter'
+          $p = Start-Process $setup[0].FullName -Wait -PassThru `
+              -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=`"$dir`""
+          if ($p.ExitCode -ne 0) { throw "The installer exited with $($p.ExitCode)." }
+
+          $sample = (Get-ChildItem test-files -Filter '330500-004*.pdf').FullName
+          $output = & "$dir\pfc-tool.exe" $sample 0.25 1
+          if ($LASTEXITCODE -ne 0 -or $output[0] -ne 'PageCount=18 BookmarkCount=3') {
+              throw "The installed pfc-tool.exe gave an unexpected result: $($output[0])"
+          }
+
+          $app = Start-Process "$dir\ProFile Counter.exe" -WorkingDirectory $dir -PassThru
+          $deadline = (Get-Date).AddSeconds(60)
+          do {
+              Start-Sleep -Milliseconds 500
+              $app.Refresh()
+              if ($app.HasExited) { throw "The app exited on startup with $($app.ExitCode)." }
+
+              # A first run has no settings file, and says so in a message box.
+              if ($app.MainWindowTitle -eq 'Defaults') { $null = $app.CloseMainWindow() }
+          } until ($app.MainWindowTitle -eq 'ProFile Counter' -or (Get-Date) -gt $deadline)
+
+          $title = $app.MainWindowTitle
+          Stop-Process $app
+          if ($title -ne 'ProFile Counter') { throw "The main window did not open. Window title: '$title'" }
+          "Installed and started: $title"
+
+      - name: Upload the installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: ProFileCounterSetup-${{ github.run_number }}
+          path: installer/releases/**/*.exe
+          if-no-files-found: error
+          retention-days: 30

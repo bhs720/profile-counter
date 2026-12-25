@@ -188,6 +188,17 @@ x86, and an x64-marked `ProFileCounter.Core.dll` would fail to load. The GUI sta
 `app\x64\$(Configuration)\` the other two projects share: the installer packages from
 that directory, and the xunit and testhost assemblies must never land in it.
 
+## Continuous integration
+
+`.github/workflows/build.yml` runs on every push to `develop` and every PR into it. It
+builds both solutions, runs the tests, builds the installer, installs it and starts the
+app, then attaches the installer to the run. It publishes no release, and it does not
+replace the `pfc-regression` run, whose corpus must not be uploaded.
+
+`pfc-tool.exe` is cached under the git tree hash of `app/pfc-tool`, so mupdf is only
+fetched and built when something in there changes. Anything that affects the binary has to
+live under that directory, or a stale one will be reused.
+
 ## Settings
 
 `Settings.cs` is a static singleton loading/saving `UserSettings` as XML to `%LocalAppData%\ProFile Counter\UserSettings.xml`. The file handling is `SettingsFile<T>` in `app/core`, where the tests can reach it. It fails closed: any error reading an existing file (including unknown XML elements/attributes, which are treated as hard errors) falls back to `DefaultUserSettings`. Because the app saves on every close, that would overwrite the user's file, so it is first copied to `UserSettings.xml.bad` and the user is told; if the copy fails, nothing is saved that session. Having no file at all is a first run and says nothing. `DefaultUserSettings` also defines the hard-coded standard paper sizes (ANSI/ARCH series). `PageSizeManager`/`PageSizeEditor` forms let users edit the page size list at runtime.
