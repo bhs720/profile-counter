@@ -1,10 +1,12 @@
 # Builds both halves, runs the tests and packages the installer, which is attached to the
 # run. Builds of develop also replace the installer on the "Development build" pre-release.
+# Pushing a version tag, such as v3.4, puts the final installer on a draft release.
 name: Build
 
 on:
   push:
     branches: [develop]
+    tags: ['v*']
   pull_request:
     branches: [develop]
   workflow_dispatch:
@@ -39,21 +41,44 @@ jobs:
       # Without submodules: mupdf is large, and only needed when pfc-tool.exe is built.
       - uses: actions/checkout@v7
 
-      # Newer than the last published release, so testers are not told to "update" to it,
-      # and older than the next one, so they are told about that. Hence 3.3.9000.x while
-      # 3.4 is in development. latest_version.json names the last published release.
-      - name: Set the development version
+      # A version tag builds the committed version, which has to agree everywhere it is
+      # written down.
+      #
+      # Anything else is a development build. Its version is newer than the last published
+      # release, so testers are not told to "update" to it, and older than the next one,
+      # so they are told about that. Hence 3.3.9000.x while 3.4 is in development.
+      # latest_version.json names the last published release.
+      - name: Set the version
         id: version
         run: |
-          $published = [version](Get-Content docs/latest_version.json -Raw | ConvertFrom-Json).version
-          $version = "$($published.Major).$($published.Minor).9000.$env:GITHUB_RUN_NUMBER"
-
           $file = 'app/gui/Properties/AssemblyInfo.cs'
           $text = Get-Content $file -Raw
-          $pattern = '(?m)^\[assembly: AssemblyVersion\("[^"]*"\)\]'
-          if ([regex]::Matches($text, $pattern).Count -ne 1) { throw "Expected one AssemblyVersion in $file." }
-          [regex]::Replace($text, $pattern, "[assembly: AssemblyVersion(`"$version`")]") |
-              Set-Content $file -Encoding utf8BOM -NoNewline
+          $pattern = '(?m)^\[assembly: AssemblyVersion\("([^"]*)"\)\]'
+          $found = [regex]::Matches($text, $pattern)
+          if ($found.Count -ne 1) { throw "Expected one AssemblyVersion in $file." }
+
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+              $version = $env:GITHUB_REF_NAME.Substring(1)
+
+              $assembly = $found[0].Groups[1].Value
+              if ($assembly -ne $version) { throw "The tag is for $version, but $file says $assembly." }
+
+              $installer = Get-Content installer/script.iss -Raw
+              if (-not $installer.Contains("#define MyAppVersion `"$version`"")) {
+                  throw "The tag is for $version, but installer/script.iss has another MyAppVersion."
+              }
+
+              $download = "/releases/download/v$version/ProFileCounterSetup$version.exe"
+              if (-not (Get-Content docs/index.html -Raw).Contains($download)) {
+                  throw "docs/index.html has no download link for $version."
+              }
+          }
+          else {
+              $published = [version](Get-Content docs/latest_version.json -Raw | ConvertFrom-Json).version
+              $version = "$($published.Major).$($published.Minor).9000.$env:GITHUB_RUN_NUMBER"
+              [regex]::Replace($text, $pattern, "[assembly: AssemblyVersion(`"$version`")]") |
+                  Set-Content $file -Encoding utf8BOM -NoNewline
+          }
 
           "version=$version" >> $env:GITHUB_OUTPUT
           "Building $version"
@@ -118,7 +143,9 @@ jobs:
           if ($p.ExitCode -ne 0) { throw "The installer exited with $($p.ExitCode)." }
 
           $installed = (Get-Item "$dir\ProFile Counter.exe").VersionInfo.ProductVersion
-          if ($installed -ne $env:VERSION) { throw "Installed version $installed, expected $env:VERSION." }
+          $expected = $env:VERSION
+          while ($expected.Split('.').Count -lt 4) { $expected += '.0' }
+          if ($installed -ne $expected) { throw "Installed version $installed, expected $expected." }
 
           $sample = (Get-ChildItem test-files -Filter '330500-004*.pdf').FullName
           $output = & "$dir\pfc-tool.exe" $sample 0.25 1
@@ -217,3 +244,50 @@ jobs:
           Invoke-Gh release view $tag --json assets --jq '.assets[].name' |
               Where-Object { $_ -ne $setup[0].Name } |
               ForEach-Object { Invoke-Gh release delete-asset $tag $_ --yes }
+
+  # Leaves the release as a draft, which only people who can edit the repository see, until
+  # someone tests the installer and publishes it by hand.
+  draft-release:
+    needs: build
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: installer
+          path: installer
+
+      - name: Draft the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          function Invoke-Gh {
+              $output = & gh @args
+              if ($LASTEXITCODE -ne 0) { throw "gh $($args[0..1] -join ' ') failed." }
+              $output
+          }
+
+          $setup = @(Get-ChildItem installer -Recurse -Filter *.exe)
+          if ($setup.Count -ne 1) { throw "Expected one installer, found $($setup.Count)." }
+
+          $tag = $env:GITHUB_REF_NAME
+          $releases = (Invoke-Gh release list --limit 100 --json 'tagName,isDraft') -join '' | ConvertFrom-Json
+          $existing = $releases | Where-Object tagName -eq $tag
+
+          if (-not $existing) {
+              Invoke-Gh release create $tag $setup[0].FullName --draft --verify-tag `
+                  --title "Version $env:VERSION" `
+                  --notes 'What is new: https://bhs720.github.io/profile-counter/'
+          }
+          elseif ($existing.isDraft) {
+              Invoke-Gh release upload $tag $setup[0].FullName --clobber
+          }
+          else {
+              throw "$tag is already published. Its installer will not be replaced."
+          }

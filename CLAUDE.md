@@ -200,8 +200,9 @@ Builds of `develop` also replace the installer on a single pre-release tagged
 let a workflow's token release a commit whose workflow files differ from the default
 branch's.
 
-Every workflow build is versioned `<last published release>.9000.<run number>`, e.g.
-`3.3.9000.12` while 3.4 is in development, taking the published version from
+Every build other than a version tag is versioned
+`<last published release>.9000.<run number>`, e.g. `3.3.9000.12` while 3.4 is in
+development, taking the published version from
 `docs/latest_version.json`. That sorts between the two releases, so testers are not
 prompted to go back to 3.3 but are prompted to move to 3.4. The workflow rewrites
 `AssemblyInfo.cs` in its own checkout only; the committed version stays that of the next
@@ -210,6 +211,16 @@ release.
 `pfc-tool.exe` is cached under the git tree hash of `app/pfc-tool`, so mupdf is only
 fetched and built when something in there changes. Anything that affects the binary has to
 live under that directory, or a stale one will be reused.
+
+Pushing a tag such as `v3.4` builds the committed version and puts the installer on a
+**draft** release. The build stops if the tag, `AssemblyInfo.cs`, `script.iss` and the
+download link in `docs/index.html` do not all name the same version. To release:
+
+1. Run `pfc-regression`, then tag the `develop` commit and push the tag.
+2. Install and test the draft's installer.
+3. Merge `develop` into `master` with a merge commit, which updates the website, and
+   publish the draft straight afterwards, because the website links to it.
+4. Bump `docs/latest_version.json` on `develop` and merge that to `master`, last.
 
 ## Settings
 
