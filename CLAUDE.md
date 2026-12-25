@@ -192,8 +192,20 @@ that directory, and the xunit and testhost assemblies must never land in it.
 
 `.github/workflows/build.yml` runs on every push to `develop` and every PR into it. It
 builds both solutions, runs the tests, builds the installer, installs it and starts the
-app, then attaches the installer to the run. It publishes no release, and it does not
-replace the `pfc-regression` run, whose corpus must not be uploaded.
+app, then attaches the installer to the run. It does not replace the `pfc-regression` run,
+whose corpus must not be uploaded.
+
+Builds of `develop` also replace the installer on a single pre-release tagged
+`development`. This needs `develop` to be the repository's default branch: GitHub does not
+let a workflow's token release a commit whose workflow files differ from the default
+branch's.
+
+Every workflow build is versioned `<last published release>.9000.<run number>`, e.g.
+`3.3.9000.12` while 3.4 is in development, taking the published version from
+`docs/latest_version.json`. That sorts between the two releases, so testers are not
+prompted to go back to 3.3 but are prompted to move to 3.4. The workflow rewrites
+`AssemblyInfo.cs` in its own checkout only; the committed version stays that of the next
+release.
 
 `pfc-tool.exe` is cached under the git tree hash of `app/pfc-tool`, so mupdf is only
 fetched and built when something in there changes. Anything that affects the binary has to

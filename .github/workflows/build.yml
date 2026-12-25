@@ -1,5 +1,5 @@
-# Builds both halves, runs the tests and packages the installer. Publishes nothing: the
-# installer is attached to the run as a downloadable artifact.
+# Builds both halves, runs the tests and packages the installer, which is attached to the
+# run. Builds of develop also replace the installer on the "Development build" pre-release.
 name: Build
 
 on:
@@ -14,7 +14,8 @@ permissions:
 
 concurrency:
   group: build-${{ github.ref }}
-  cancel-in-progress: true
+  # A develop build may be part way through publishing.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 defaults:
   run:
@@ -26,6 +27,8 @@ jobs:
     # toolset that mupdf's projects hardcode, and Inno Setup.
     runs-on: windows-2022
     timeout-minutes: 60
+    outputs:
+      version: ${{ steps.version.outputs.version }}
 
     steps:
       # The runner's git converts line endings by default. Turn that off so the mupdf
@@ -35,6 +38,25 @@ jobs:
 
       # Without submodules: mupdf is large, and only needed when pfc-tool.exe is built.
       - uses: actions/checkout@v7
+
+      # Newer than the last published release, so testers are not told to "update" to it,
+      # and older than the next one, so they are told about that. Hence 3.3.9000.x while
+      # 3.4 is in development. latest_version.json names the last published release.
+      - name: Set the development version
+        id: version
+        run: |
+          $published = [version](Get-Content docs/latest_version.json -Raw | ConvertFrom-Json).version
+          $version = "$($published.Major).$($published.Minor).9000.$env:GITHUB_RUN_NUMBER"
+
+          $file = 'app/gui/Properties/AssemblyInfo.cs'
+          $text = Get-Content $file -Raw
+          $pattern = '(?m)^\[assembly: AssemblyVersion\("[^"]*"\)\]'
+          if ([regex]::Matches($text, $pattern).Count -ne 1) { throw "Expected one AssemblyVersion in $file." }
+          [regex]::Replace($text, $pattern, "[assembly: AssemblyVersion(`"$version`")]") |
+              Set-Content $file -Encoding utf8BOM -NoNewline
+
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "Building $version"
 
       # The tree hash of app/pfc-tool covers main.c, the project files, the patches and
       # the pinned mupdf commit, so any change to what goes into pfc-tool.exe changes it.
@@ -74,14 +96,18 @@ jobs:
           dotnet test app/ProFileCounter.sln -c Release --no-build --nologo
 
       - name: Build the installer
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp installer\script.iss
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp "/DMyAppVersion=$env:VERSION" installer\script.iss
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE." }
 
       # A file missing from the installer stops the app from starting, and nothing before
       # this point would notice. See "Why System.Resources.Extensions ships" in CLAUDE.md.
       - name: Install it and start the app
         timeout-minutes: 5
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
           $setup = @(Get-ChildItem installer/releases -Recurse -Filter *.exe)
           if ($setup.Count -ne 1) { throw "Expected one installer, found $($setup.Count)." }
@@ -90,6 +116,9 @@ jobs:
           $p = Start-Process $setup[0].FullName -Wait -PassThru `
               -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=`"$dir`""
           if ($p.ExitCode -ne 0) { throw "The installer exited with $($p.ExitCode)." }
+
+          $installed = (Get-Item "$dir\ProFile Counter.exe").VersionInfo.ProductVersion
+          if ($installed -ne $env:VERSION) { throw "Installed version $installed, expected $env:VERSION." }
 
           $sample = (Get-ChildItem test-files -Filter '330500-004*.pdf').FullName
           $output = & "$dir\pfc-tool.exe" $sample 0.25 1
@@ -116,7 +145,75 @@ jobs:
       - name: Upload the installer
         uses: actions/upload-artifact@v7
         with:
-          name: ProFileCounterSetup-${{ github.run_number }}
+          name: installer
           path: installer/releases/**/*.exe
           if-no-files-found: error
           retention-days: 30
+
+  # Keeps one pre-release, tagged "development", holding the newest build of develop.
+  #
+  # GitHub refuses to let GITHUB_TOKEN release a commit whose workflow files differ from
+  # the default branch's, so this needs develop to be the default branch.
+  publish-development:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: installer
+          path: installer
+
+      - name: Replace the development build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          function Invoke-Gh {
+              $output = & gh @args
+              if ($LASTEXITCODE -ne 0) { throw "gh $($args[0..1] -join ' ') failed." }
+              $output
+          }
+
+          # Rerunning an old build must not replace a newer one.
+          $head = Invoke-Gh api "repos/$env:GH_REPO/commits/develop" --jq .sha
+          if ($head -ne $env:GITHUB_SHA) {
+              "develop has moved on to $head; leaving this build unpublished."
+              return
+          }
+
+          $setup = @(Get-ChildItem installer -Recurse -Filter *.exe)
+          if ($setup.Count -ne 1) { throw "Expected one installer, found $($setup.Count)." }
+
+          $title = "Development build $env:VERSION"
+          $notes = Join-Path $env:RUNNER_TEMP 'notes.md'
+          @"
+          An automatic build of the ``develop`` branch, for testing. It is replaced whenever
+          ``develop`` changes, and it is not a finished release.
+
+          - Built from commit $env:GITHUB_SHA
+          - Installs over your current copy of ProFile Counter, keeping its settings
+          - Will offer you the next full release when it is published
+          "@ | Set-Content $notes
+
+          $tag = 'development'
+          $tags = @(Invoke-Gh release list --limit 100 --json tagName --jq '.[].tagName')
+          if ($tags -notcontains $tag) {
+              Invoke-Gh release create $tag $setup[0].FullName --prerelease --target $env:GITHUB_SHA `
+                  --title $title --notes-file $notes
+              return
+          }
+
+          # The new installer goes up before the old one comes down, so there is always one.
+          $null = Invoke-Gh api --method PATCH "repos/$env:GH_REPO/git/refs/tags/$tag" `
+              -f "sha=$env:GITHUB_SHA" -F force=true
+          Invoke-Gh release upload $tag $setup[0].FullName --clobber
+          Invoke-Gh release edit $tag --prerelease --title $title --notes-file $notes
+          Invoke-Gh release view $tag --json assets --jq '.assets[].name' |
+              Where-Object { $_ -ne $setup[0].Name } |
+              ForEach-Object { Invoke-Gh release delete-asset $tag $_ --yes }
