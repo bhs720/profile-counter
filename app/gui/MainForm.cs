@@ -38,15 +38,12 @@ namespace TIFPDFCounter
             if (dropData == null || dropData.Length < 1)
                 return;
 
-            dropFiles = DiscoverFiles(dropData);
-
-            var duplicates = AcceptedFiles.Select(x => x.Filename).Intersect(dropFiles).ToList();
-            if (duplicates.Count > 0)
+            int skipped;
+            dropFiles = DropFilter.NewFiles(DiscoverFiles(dropData), AcceptedFiles.Select(x => x.Filename), out skipped);
+            if (skipped > 0)
             {
-                MessageBox.Show(duplicates.Count + " files will be skipped because they are already in the list.", "Info", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(skipped + " files will be skipped because they are already in the list.", "Info", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
-
-            dropFiles = dropFiles.Except(duplicates).ToList();
 
             timer1.Enabled = true;
             timer1.Start();

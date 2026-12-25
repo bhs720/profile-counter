@@ -108,7 +108,8 @@ dependency, so it can be tested without building a Form. **Both use the
 changes no `using` statement. Only duplicate *type names* would collide.
 
 1. `MainForm` handles drag-drop, recursively expands dropped folders (`DiscoverFiles`),
-   filters out files already summarized, and opens a `ProcessWindow` with the result.
+   filters out files already summarized (`DropFilter`, `app/core`), and opens a
+   `ProcessWindow` with the result.
 2. `ProcessWindow` (`app/gui`) is now UI only. It builds `AnalysisOptions` from
    `Settings.Current`, wraps itself in a `ControlDispatcher`, and hands both plus the
    file list to an `AnalysisBatch`. The batch already posts every event through that
@@ -129,7 +130,9 @@ changes no `using` statement. Only duplicate *type names* would collide.
    itself asynchronous: it posts too, so cancellation does not take effect inside the
    caller's stack frame. Events carry a `BatchItem` (index plus filename), which is how
    the GUI maps a result back to a grid row. It also collapses duplicate paths, so no
-   file can be counted twice in the totals.
+   file can be counted twice in the totals. It and `DropFilter` both compare paths with
+   `PathIdentity.Comparer`; do not give either its own rule, because the two disagreeing
+   is how a file re-dropped in a different letter case came to be counted twice.
 4. `FileAnalyzer` (`app/core`) owns one `pfc-tool.exe` child through the
    `IPfcToolProcess` seam, accumulates a `TPCFile` from the parsed lines, and completes
    only once all three signals — stdout EOF, stderr EOF and process exit — have arrived.
