@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 
 namespace TIFPDFCounter
 {
@@ -64,29 +63,15 @@ namespace TIFPDFCounter
             // drop, so this is a guard rather than the rule -- silent rather than fatal,
             // because throwing here would crash the application over a condition that has
             // never occurred in practice.
-            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var seen = new HashSet<string>(PathIdentity.Comparer);
             foreach (string filename in filenames)
             {
-                if (!seen.Add(NormalizeForComparison(filename)))
+                if (!seen.Add(filename))
                     continue;
 
                 var item = new BatchItem(items.Count, filename);
                 items.Add(item);
                 queue.Enqueue(item);
-            }
-        }
-
-        private static string NormalizeForComparison(string filename)
-        {
-            try
-            {
-                return Path.GetFullPath(filename);
-            }
-            catch
-            {
-                // Not a path this process can resolve. Compare it as written rather than
-                // discarding it.
-                return filename ?? string.Empty;
             }
         }
 
