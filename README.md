@@ -44,4 +44,4 @@ The app has two parts: a C# window, and `pfc-tool.exe`, a small C program that r
 
 ## License
 
-[GNU Affero General Public License v3.0](LICENSE). PDF and image files are read with [MuPDF](https://mupdf.com/), which is also available under the AGPL.
+[GNU Affero General Public License v3.0](LICENSE). PDF and image files are read with [MuPDF](https://mupdf.com/), which is also available under the AGPL and is changed slightly by [these patches](app/pfc-tool/patches). The other components and their licenses are listed in [THIRD-PARTY-NOTICES.txt](installer/THIRD-PARTY-NOTICES.txt).
