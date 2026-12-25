@@ -190,7 +190,7 @@ that directory, and the xunit and testhost assemblies must never land in it.
 
 ## Settings
 
-`Settings.cs` is a static singleton loading/saving `UserSettings` as XML to `%LocalAppData%\ProFile Counter\UserSettings.xml`. It fails closed: any deserialization error (including unknown XML elements/attributes, which are treated as hard errors) falls back to `DefaultUserSettings`, which also defines the hard-coded standard paper sizes (ANSI/ARCH series). `PageSizeManager`/`PageSizeEditor` forms let users edit the page size list at runtime.
+`Settings.cs` is a static singleton loading/saving `UserSettings` as XML to `%LocalAppData%\ProFile Counter\UserSettings.xml`. The file handling is `SettingsFile<T>` in `app/core`, where the tests can reach it. It fails closed: any error reading an existing file (including unknown XML elements/attributes, which are treated as hard errors) falls back to `DefaultUserSettings`. Because the app saves on every close, that would overwrite the user's file, so it is first copied to `UserSettings.xml.bad` and the user is told; if the copy fails, nothing is saved that session. Having no file at all is a first run and says nothing. `DefaultUserSettings` also defines the hard-coded standard paper sizes (ANSI/ARCH series). `PageSizeManager`/`PageSizeEditor` forms let users edit the page size list at runtime.
 
 ## Other components
 
