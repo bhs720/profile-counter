@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using Xunit;
 using Xunit.Abstractions;
@@ -164,6 +165,9 @@ namespace TIFPDFCounter.Tests
 
                     Assert.False(analyzer.Failed, analyzer.Errors.ToString());
                     Assert.Equal(new[] { false, damaged }, analyzer.Result.Pages.Select(p => p.Damaged));
+
+                    // The reason is given even when MuPDF printed nothing.
+                    Assert.Equal(damaged, Regex.IsMatch(analyzer.Result.Pages[1].Messages, "page (record|content) is missing"));
                 }
             }
             finally

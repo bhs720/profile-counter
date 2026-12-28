@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Text;
@@ -387,6 +388,33 @@ namespace TIFPDFCounter
                     Fail("Page count mismatch. Expected=" + Result.PageCount + " Received=" + Result.Pages.Count);
                 }
             }
+
+            if (Result != null)
+                AttachMessages();
+        }
+
+        private void AttachMessages()
+        {
+            string[] lines;
+            lock (errorsLock)
+                lines = Errors.ToString().Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+
+            var fileMessages = new List<string>();
+            var pageMessages = Result.Pages.Where(p => p.Damaged)
+                .GroupBy(p => p.PageNumber)
+                .ToDictionary(g => g.Key, g => new List<string>());
+            foreach (string line in lines)
+            {
+                string message;
+                List<string> forPage;
+                if (pageMessages.TryGetValue(PfcToolProtocol.SplitMessage(line, out message), out forPage))
+                    forPage.Add(message);
+                fileMessages.Add(message);
+            }
+
+            Result.Messages = Utility.SummarizeMessages(fileMessages);
+            foreach (var page in Result.Pages.Where(p => p.Damaged))
+                page.Messages = Utility.SummarizeMessages(pageMessages[page.PageNumber]);
         }
 
         private void OnOutputLine(string data)

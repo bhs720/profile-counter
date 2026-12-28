@@ -64,7 +64,7 @@ Dropping all 72 files on the app at once should report:
 | Pages counted | 130 |
 | Colour pages | 78 |
 | Black-and-white pages | 52 |
-| Warnings | 3 |
+| Warnings (damaged pages) | 5 |
 
 The libtiff half alone accounts for 40 analysed, 26 failed, 42 pages (22 colour, 20 BW).
 Every libtiff failure is one of the four known causes in [Known failures](#known-failures).

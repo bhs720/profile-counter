@@ -102,7 +102,7 @@ Page=<pageNum> Size=<widthPt>,<heightPt> Color=<-1|0|1|2>
 
 A `Damaged=<pageNum>` line follows the `Page=` line of any page that has lost its record or
 some of its content, or that could not be measured. The page is still counted and the file
-still succeeds; `MainForm` marks the page and its file. `page_is_damaged()` in `main.c`
+still succeeds; `MainForm` marks the page. `page_damage()` in `main.c`
 inspects the page objects rather than relying on MuPDF's warnings, which do not say which
 page is affected and are not printed for lost content when colour analysis is off. A page
 with no `/Contents` is blank on purpose and is not damaged. Content that exists but cannot
@@ -111,7 +111,11 @@ be decoded is not detected.
 It is a separate line, rather than a field on `Page=`, so that the `pfc-regression` scripts
 keep comparing every page. They report `NEW_MALFORMED_STDOUT` for a file with damaged pages.
 
-stderr carries MuPDF's own warnings and is only shown when a file fails.
+stderr carries MuPDF's own messages, and the reason for each damaged page. A line about one page
+starts `Page <pageNum>: `. MuPDF's page tree warnings are deliberately left without it, because
+they are printed while looking for a different page. The text is shown when a file fails, and in
+the tooltips of a damaged page and its file. Many intact files print messages too, so they never
+mark a file.
 
 ## Processing pipeline (C# side)
 

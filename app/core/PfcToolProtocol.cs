@@ -46,6 +46,27 @@ namespace TIFPDFCounter
         /// </summary>
         private const int MaxPlausiblePageCount = 1000000;
 
+        private static readonly Regex PageMessagePattern =
+            new Regex(@"^Page (\d+): (.*)$", RegexOptions.Compiled);
+
+        /// <summary>
+        /// Splits a line of stderr such as "Page 3: warning: ..." into the page it is about
+        /// and the message. The page is 0 for a message about the whole file.
+        /// </summary>
+        public static int SplitMessage(string line, out string message)
+        {
+            var match = PageMessagePattern.Match(line);
+            int pageNumber;
+            if (match.Success && TryParseInt32(match.Groups[1].Value, out pageNumber))
+            {
+                message = match.Groups[2].Value;
+                return pageNumber;
+            }
+
+            message = line;
+            return 0;
+        }
+
         /// <summary>
         /// Builds the command line. The threshold must be formatted culture-invariantly:
         /// pfc-tool.exe parses it with the C locale, and a comma-decimal culture would

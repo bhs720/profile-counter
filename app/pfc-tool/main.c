@@ -131,23 +131,53 @@ static int parse_number(const char *s, double *out)
 	return 1;
 }
 
-/* Whether a PDF page has lost its record or some of its content. mupdf carries on
- * past both and yields a page that is blank or incomplete, so the file succeeds.
+/* The page mupdf's messages are about, or 0 when they are about the whole file. */
+static int message_page = 0;
+
+static void print_message_page(void)
+{
+	if (message_page > 0)
+		fprintf(stderr, "Page %i: ", message_page);
+}
+
+static void on_error(void *user, const char *message)
+{
+	print_message_page();
+	fz_default_error_callback(user, message);
+}
+
+static void on_warning(void *user, const char *message)
+{
+	print_message_page();
+	fz_default_warning_callback(user, message);
+}
+
+/* mupdf holds back a repeated warning, so flush before moving to another page or
+ * the repeats would be counted against the wrong one. */
+static void set_message_page(fz_context *ctx, int page)
+{
+	fz_flush_warnings(ctx);
+	message_page = page;
+}
+
+/* How a PDF page is damaged, or NULL if it has its record and all of its content.
+ * mupdf carries on past the loss of either and yields a page that is blank or
+ * incomplete, so the file succeeds.
  *
  * The page is inspected directly because mupdf's warnings cannot be used: they do
  * not say which page is affected, none is printed for lost content unless the page
  * is run, and one is printed for a page whose only fault is its /Type.
  *
  * A page with no /Contents is blank on purpose, not damaged. */
-static int page_is_damaged(fz_context *ctx, fz_page *fzpage)
+static const char *page_damage(fz_context *ctx, fz_page *fzpage)
 {
 	pdf_page *page = pdf_page_from_fz_page(ctx, fzpage);
-	int damaged = 0;
+	const char *damage = NULL;
 
 	if (page == NULL)
-		return 0; /* Not a PDF. */
+		return NULL; /* Not a PDF. */
 
-	fz_var(damaged);
+	fz_var(damage);
 
 	fz_try(ctx)
 	{
@@ -156,21 +186,25 @@ static int page_is_damaged(fz_context *ctx, fz_page *fzpage)
 		if (pdf_is_array(ctx, contents))
 		{
 			int i, n = pdf_array_len(ctx, contents);
-			for (i = 0; i < n && !damaged; i++)
-				damaged = !pdf_is_stream(ctx, pdf_array_get(ctx, contents, i));
+			for (i = 0; i < n && !damage; i++)
+				if (!pdf_is_stream(ctx, pdf_array_get(ctx, contents, i)))
+					damage = n == 1 ? "page content is missing" : "part of the page content is missing";
 		}
 		else if (contents != NULL)
-			damaged = !pdf_is_stream(ctx, contents);
-		else
-			damaged = !pdf_name_eq(ctx, pdf_dict_get(ctx, page->obj, PDF_NAME(Type)), PDF_NAME(Page));
+		{
+			if (!pdf_is_stream(ctx, contents))
+				damage = "page content is missing";
+		}
+		else if (!pdf_name_eq(ctx, pdf_dict_get(ctx, page->obj, PDF_NAME(Type)), PDF_NAME(Page)))
+			damage = "page record is missing";
 	}
 	fz_catch(ctx)
 	{
 		fz_report_error(ctx);
-		damaged = 1;
+		damage = "page content could not be read";
 	}
 
-	return damaged;
+	return damage;
 }
 
 int main(int argc, char **argv)
@@ -249,6 +283,9 @@ int main(int argc, char **argv)
 		return 1;
 	}
 
+	fz_set_error_callback(ctx, on_error, NULL);
+	fz_set_warning_callback(ctx, on_warning, NULL);
+
 	fz_var(doc);
 
 	fz_try(ctx)
@@ -318,7 +355,7 @@ int main(int argc, char **argv)
 		fz_rect bounds = fz_empty_rect;
 		float width, height;
 		int is_color = -1;
-		int damaged = 0;
+		const char *damage = NULL;
 
 		fz_var(dev);
 		fz_var(page);
@@ -329,7 +366,10 @@ int main(int argc, char **argv)
 		 * line so the caller's page count reconciliation holds. */
 		fz_try(ctx)
 		{
+			/* Finding a page walks the page tree, which warns about other pages'
+			 * records, so those messages are left as being about the file. */
 			page = fz_load_page(ctx, doc, i);
+			set_message_page(ctx, i + 1);
 			bounds = fz_bound_page(ctx, page);
 
 			if (test_color)
@@ -348,6 +388,7 @@ int main(int argc, char **argv)
 		{
 			/* Same again: the loop continues to the next page, so the error
 			 * state must not be left set behind us. */
+			set_message_page(ctx, i + 1);
 			fz_report_error(ctx);
 			fprintf(stderr, "Page %i failed\n", (i + 1));
 			is_color = -1;
@@ -356,7 +397,7 @@ int main(int argc, char **argv)
 		/* After the page has run, so that reading its objects here cannot change
 		 * the size or colour reported for it. */
 		if (page != NULL)
-			damaged = page_is_damaged(ctx, page);
+			damage = page_damage(ctx, page);
 		fz_drop_page(ctx, page);
 
 		/* Only report a size that was actually measured. fz_empty_rect is an
@@ -370,15 +411,20 @@ int main(int argc, char **argv)
 		if (!(width > 0) || !(height > 0))
 		{
 			width = height = 0;
-			damaged = 1;
+			damage = "page could not be measured";
 		}
 		else
 			measured++;
 
 		fprintf(stdout, "Page=%i Size=%f,%f Color=%i\n", (i + 1), width, height, is_color);
-		if (damaged)
+		if (damage != NULL)
+		{
 			fprintf(stdout, "Damaged=%i\n", (i + 1));
+			fprintf(stderr, "Page %i: %s\n", (i + 1), damage);
+		}
 		fflush(stdout);
+
+		set_message_page(ctx, 0);
 	}
 
 	fz_drop_document(ctx, doc);

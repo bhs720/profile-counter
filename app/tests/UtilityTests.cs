@@ -46,6 +46,22 @@ namespace TIFPDFCounter.Tests
         }
 
         [Fact]
+        public void SummarizeMessages_GivesEachMessageOnce()
+        {
+            string[] messages = { "warning: a", "format error: b", "warning: ... repeated 5 times...", "", "warning: a", "warning: dropping unclosed PDF processor" };
+
+            Assert.Equal("warning: a\r\nformat error: b", Utility.SummarizeMessages(messages));
+        }
+
+        [Fact]
+        public void SummarizeMessages_CutsLongLinesAndLongLists()
+        {
+            Assert.Equal(new string('x', 120) + "...", Utility.SummarizeMessages(new[] { new string('x', 500) }));
+            Assert.Equal("1\r\n2\r\n3\r\n4\r\n5\r\n6\r\n7\r\n8\r\n(2 more)", Utility.SummarizeMessages("1 2 3 4 5 6 7 8 9 10".Split(' ')));
+            Assert.Equal("", Utility.SummarizeMessages(new string[0]));
+        }
+
+        [Fact]
         public void TryGetFileLength_ReturnsTrueAndLengthForAnExistingFile()
         {
             string path = System.IO.Path.GetTempFileName();

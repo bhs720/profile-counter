@@ -66,6 +66,35 @@ namespace TIFPDFCounter
             return (pages.Count == 1 ? "Page " : "Pages ") + list;
         }
 
+        /// <summary>
+        /// Shortens MuPDF's output for a tooltip. A damaged file can repeat one message
+        /// for every page, so each is given once, and MuPDF's own "... repeated 5 times..."
+        /// lines are dropped. So is the "unclosed PDF processor" warning, which only means
+        /// that pfc-tool stopped reading a page once it had found color.
+        /// </summary>
+        public static string SummarizeMessages(IEnumerable<string> messages)
+        {
+            const int maxLines = 8;
+            const int maxLength = 120;
+
+            var lines = messages
+                .Select(line => line.Trim())
+                .Where(line => line.Length > 0
+                    && line != "warning: dropping unclosed PDF processor"
+                    && !line.StartsWith("warning: ... repeated ", StringComparison.Ordinal))
+                .Distinct()
+                .ToList();
+
+            var shown = lines
+                .Take(maxLines)
+                .Select(line => line.Length > maxLength ? line.Substring(0, maxLength) + "..." : line)
+                .ToList();
+            if (lines.Count > maxLines)
+                shown.Add("(" + (lines.Count - maxLines) + " more)");
+
+            return string.Join("\r\n", shown);
+        }
+
         public static bool TryGetFileLength(string fileName, out long fileLength)
         {
             int retry = 0;
