@@ -11,8 +11,6 @@ namespace TIFPDFCounter
 {
     public partial class MatchingFilesReportWindow : Form
     {
-        const int ErrorCancelled = 1223;    // ERROR_CANCELLED
-
         IEnumerable<IGrouping<string, TPCFile>> matchingFiles;
         TreeNode pressedNode;
 
@@ -49,7 +47,7 @@ namespace TIFPDFCounter
                 var file = node.Tag as TPCFile;
                 if (file != null)
                 {
-                    StartProgram(file, "explorer.exe", "/select,\"" + file.Filename + "\"");
+                    FileLauncher.ShowInExplorer(this, file.Filename);
                 }
             }
         }
@@ -86,43 +84,9 @@ namespace TIFPDFCounter
                 var file = node.Tag as TPCFile;
                 if (file != null)
                 {
-                    StartProgram(file, file.Filename, "");
+                    FileLauncher.Open(this, file.Filename);
                 }
             }
-        }
-
-        private void StartProgram(TPCFile file, string program, string arguments)
-        {
-            // Explorer reports nothing when the file is missing; it just opens another folder.
-            if (!System.IO.File.Exists(file.Filename))
-            {
-                ShowError("This file can't be found. It may have been moved, renamed or deleted, or its drive may be disconnected.\n\n" + file.Filename);
-                return;
-            }
-
-            try
-            {
-                using (var proc = new System.Diagnostics.Process())
-                {
-                    // ErrorDialog stays off: Start() throws even after Windows has shown its own message.
-                    proc.StartInfo.FileName = program;
-                    proc.StartInfo.Arguments = arguments;
-                    proc.Start();
-                }
-            }
-            catch (Win32Exception ex) when (ex.NativeErrorCode == ErrorCancelled)
-            {
-                // The user declined a Windows prompt, so there is nothing to report.
-            }
-            catch (Exception ex)
-            {
-                ShowError("Windows couldn't complete this action.\n\n" + file.Filename + "\n\n" + ex.Message);
-            }
-        }
-
-        private void ShowError(string message)
-        {
-            MessageBox.Show(this, message, "Problem", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 }
