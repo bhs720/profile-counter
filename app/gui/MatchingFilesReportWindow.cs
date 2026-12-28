@@ -12,6 +12,7 @@ namespace TIFPDFCounter
     public partial class MatchingFilesReportWindow : Form
     {
         IEnumerable<IGrouping<string, TPCFile>> matchingFiles;
+        TreeNode pressedNode;
 
         public MatchingFilesReportWindow()
         {
@@ -57,11 +58,19 @@ namespace TIFPDFCounter
             }
         }
 
+        private void treeView1_MouseDown(object sender, MouseEventArgs e)
+        {
+            pressedNode = treeView1.GetNodeAt(e.Location);
+        }
+
         private void treeView1_NodeMouseDoubleClick(object sender, TreeNodeMouseClickEventArgs e)
         {
-            if (e.Node != null)
+            // Not e.Node: that is whatever is under the cursor at mouse-up. Double-clicking a
+            // hash expands or collapses it at mouse-down, which can scroll a file under the
+            // cursor before then, and that file would be opened.
+            if (pressedNode != null)
             {
-                var file = e.Node.Tag as TPCFile;
+                var file = pressedNode.Tag as TPCFile;
                 if (file != null)
                 {
                     using (var proc = new System.Diagnostics.Process())
