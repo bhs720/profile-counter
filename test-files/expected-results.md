@@ -13,6 +13,7 @@ it is recorded as wrong and flagged, not quietly corrected.
 | Path | Contents |
 | --- | --- |
 | `*.pdf` (3 files) | Real-world PDFs, including the mupdf colour-detection edge case named in its own filename. |
+| `damaged/` (3 files) | Synthetic PDFs that make the app show a warning. See [damaged/](#damaged). |
 | `libtiff/` (66 files) | The libtiff distribution's sample image corpus, `pics-3.8.0`. |
 
 `libtiff/` was unpacked from
@@ -54,15 +55,16 @@ before exiting non-zero. The exit code is what decides, not the absence of outpu
 
 ## Corpus totals
 
-Dropping all 69 files on the app at once should report:
+Dropping all 72 files on the app at once should report:
 
 | | |
 | --- | --- |
-| Files analysed | 43 |
+| Files analysed | 46 |
 | Files failed | 26 |
-| Pages counted | 117 |
-| Colour pages | 75 |
-| Black-and-white pages | 42 |
+| Pages counted | 130 |
+| Colour pages | 79 |
+| Black-and-white pages | 51 |
+| Warnings | 3 |
 
 The libtiff half alone accounts for 40 analysed, 26 failed, 42 pages (22 colour, 20 BW).
 Every libtiff failure is one of the four known causes in [Known failures](#known-failures).
@@ -84,6 +86,18 @@ does not model at all.
 The two 630x810pt / 609x791pt outliers are real — those pages are genuinely a slightly
 different size, and they land in the ANSI-A bucket alongside the 612x792pt pages because
 `PageSize` matching uses ranges, not equality.
+
+## damaged/
+
+Small PDFs written from scratch, not taken from real documents. Each has lost a page
+record or a page's content, so it succeeds with its full page count but should be marked
+in the app. All pages are 612x792pt (8.5x11in) and there are no bookmarks.
+
+| File | Pages | Damaged pages | Colour split |
+| --- | --- | --- | --- |
+| `lost page.pdf` | 4 | 3 (no usable page record) | 2 `Color=2`, 2 BW |
+| `lost page content.pdf` | 3 | 2 (content missing) | 3 BW |
+| `several damaged pages.pdf` | 6 | 2 (no usable page record), 4 and 5 (content missing) | 2 `Color=2`, 4 BW |
 
 ## libtiff/
 
@@ -218,7 +232,7 @@ powershell -File <skill>/scripts/Run-Regression.ps1 -CorpusRoot C:\git\profile-c
 | `BOTH_FAIL` | 6 |
 | `COLOR` | 1 |
 
-(70 files: the 69 above plus this document, which both binaries correctly refuse.)
+(70 files: the 69 outside `damaged/`, which was added later, plus this document, which both binaries correctly refuse.)
 
 **The failure sets are identical** — the same 27 files fail under both, so nothing in
 `libtiff/` regressed across the rename of the tool, the mupdf upgrade, or the local
