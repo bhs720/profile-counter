@@ -21,8 +21,11 @@ namespace TIFPDFCounter
             InitializeComponent();
             lblUpdate.Text = "";
             AcceptedFiles = new List<TPCFile>();
+            lblDamaged.BackColor = WarningColor;
             Grid_FilePages_Initialize();
         }
+
+        private static readonly Color WarningColor = Color.FromArgb(255, 213, 128);
 
         List<TPCFile> AcceptedFiles { get; set; }
 
@@ -209,7 +212,7 @@ namespace TIFPDFCounter
         {
             if (IsDamagedFilenameCell(e.ColumnIndex, e.RowIndex))
             {
-                e.CellStyle.BackColor = Color.FromArgb(255, 213, 128);
+                e.CellStyle.BackColor = WarningColor;
                 e.CellStyle.ForeColor = Color.Black;
             }
         }
