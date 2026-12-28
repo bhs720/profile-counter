@@ -60,12 +60,7 @@ namespace TIFPDFCounter
 
         void LinkLabel1LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
         {
-            using (var proc = new System.Diagnostics.Process())
-            {
-                proc.StartInfo.FileName = lblAppWebSite.Text;
-                proc.StartInfo.ErrorDialog = true;
-                proc.Start();
-            }
+            WebLink.Open(this, lblAppWebSite.Text);
         }
 
         private void cbColorAnalysis_CheckedChanged(object sender, EventArgs e)

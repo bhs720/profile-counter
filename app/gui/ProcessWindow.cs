@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
-using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace TIFPDFCounter
@@ -168,51 +167,20 @@ namespace TIFPDFCounter
             batch.Start();
         }
 
-        private async void grid_CellDoubleClick(object sender, DataGridViewCellEventArgs e)
+        private void grid_CellDoubleClick(object sender, DataGridViewCellEventArgs e)
         {
             if (e.ColumnIndex >= 0 && e.RowIndex >= 0)
             {
                 string fileName = (string)grid.Rows[e.RowIndex].Tag;
+
+                // Posted, because the grid holds the mouse until this event returns.
                 if (e.ColumnIndex == grid.Columns["Folder"].Index)
                 {
-                    try
-                    {
-                        // need to release the user's mouse
-                        await Task.Run(() =>
-                        {
-                            using (var proc = new System.Diagnostics.Process())
-                            {
-                                proc.StartInfo.FileName = "explorer.exe";
-                                proc.StartInfo.Arguments = "/select,\"" + fileName + "\"";
-                                proc.StartInfo.ErrorDialog = true;
-                                proc.Start();
-                            }
-                        });
-                    }
-                    catch (Exception ex)
-                    {
-                        MessageBox.Show("Failed to start explorer.exe\n\n" + ex.Message);
-                    }
+                    BeginInvoke(new Action(() => FileLauncher.ShowInExplorer(this, fileName)));
                 }
                 else if (e.ColumnIndex == grid.Columns["Filename"].Index)
                 {
-                    try
-                    {
-                        // need to release the user's mouse
-                        await Task.Run(() =>
-                        {
-                            using (var proc = new System.Diagnostics.Process())
-                            {
-                                proc.StartInfo.FileName = fileName;
-                                proc.StartInfo.ErrorDialog = true;
-                                proc.Start();
-                            }
-                        });
-                    }
-                    catch (Exception ex)
-                    {
-                        MessageBox.Show("Failed to open " + fileName + "\n\n" + ex.Message);
-                    }
+                    BeginInvoke(new Action(() => FileLauncher.Open(this, fileName)));
                 }
             }
         }

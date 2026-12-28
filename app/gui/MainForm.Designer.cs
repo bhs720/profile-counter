@@ -38,6 +38,9 @@
             this.splitContainer1 = new System.Windows.Forms.SplitContainer();
             this.ctxPages = new System.Windows.Forms.ContextMenuStrip(this.components);
             this.highlightPagesToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.ctxFile = new System.Windows.Forms.ContextMenuStrip(this.components);
+            this.openFileToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.showInExplorerToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.btnManage = new System.Windows.Forms.Button();
             this.btnClearList = new System.Windows.Forms.Button();
             this.timer1 = new System.Windows.Forms.Timer(this.components);
@@ -45,6 +48,7 @@
             this.lblTotalFiles = new System.Windows.Forms.ToolStripStatusLabel();
             this.lblTotalBookmarks = new System.Windows.Forms.ToolStripStatusLabel();
             this.lblTotalPages = new System.Windows.Forms.ToolStripStatusLabel();
+            this.lblDamaged = new System.Windows.Forms.ToolStripStatusLabel();
             this.lblSelected = new System.Windows.Forms.ToolStripStatusLabel();
             this.lblSpacer = new System.Windows.Forms.ToolStripStatusLabel();
             this.lblUpdate = new System.Windows.Forms.ToolStripStatusLabel();
@@ -56,6 +60,7 @@
             this.splitContainer1.Panel2.SuspendLayout();
             this.splitContainer1.SuspendLayout();
             this.ctxPages.SuspendLayout();
+            this.ctxFile.SuspendLayout();
             this.statusStrip1.SuspendLayout();
             this.SuspendLayout();
             // 
@@ -77,8 +82,12 @@
             this.dgvFilePages.ShowCellErrors = false;
             this.dgvFilePages.ShowEditingIcon = false;
             this.dgvFilePages.ShowRowErrors = false;
-            this.dgvFilePages.Size = new System.Drawing.Size(336, 205);
+            this.dgvFilePages.Size = new System.Drawing.Size(396, 205);
             this.dgvFilePages.TabIndex = 0;
+            this.dgvFilePages.CellFormatting += new System.Windows.Forms.DataGridViewCellFormattingEventHandler(this.dgvFilePages_CellFormatting);
+            this.dgvFilePages.CellToolTipTextNeeded += new System.Windows.Forms.DataGridViewCellToolTipTextNeededEventHandler(this.dgvFilePages_CellToolTipTextNeeded);
+            this.dgvFilePages.CellMouseDoubleClick += new System.Windows.Forms.DataGridViewCellMouseEventHandler(this.dgvFilePages_CellMouseDoubleClick);
+            this.dgvFilePages.MouseDown += new System.Windows.Forms.MouseEventHandler(this.dgvFilePages_MouseDown);
             this.dgvFilePages.SelectionChanged += new System.EventHandler(this.dgvFilePages_SelectionChanged);
             // 
             // dgvCounters
@@ -104,7 +113,7 @@
             this.dgvCounters.ShowCellErrors = false;
             this.dgvCounters.ShowEditingIcon = false;
             this.dgvCounters.ShowRowErrors = false;
-            this.dgvCounters.Size = new System.Drawing.Size(218, 205);
+            this.dgvCounters.Size = new System.Drawing.Size(258, 205);
             this.dgvCounters.TabIndex = 11;
             this.dgvCounters.MouseDown += new System.Windows.Forms.MouseEventHandler(this.DgvCountersMouseDown);
             // 
@@ -148,8 +157,8 @@
             // splitContainer1.Panel2
             // 
             this.splitContainer1.Panel2.Controls.Add(this.dgvCounters);
-            this.splitContainer1.Size = new System.Drawing.Size(558, 205);
-            this.splitContainer1.SplitterDistance = 336;
+            this.splitContainer1.Size = new System.Drawing.Size(658, 205);
+            this.splitContainer1.SplitterDistance = 396;
             this.splitContainer1.TabIndex = 12;
             // 
             // ctxPages
@@ -167,10 +176,33 @@
             this.highlightPagesToolStripMenuItem.Text = "Select Pages";
             this.highlightPagesToolStripMenuItem.Click += new System.EventHandler(this.HighlightPagesToolStripMenuItemClick);
             // 
+            // ctxFile
+            // 
+            this.ctxFile.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
+            this.openFileToolStripMenuItem,
+            this.showInExplorerToolStripMenuItem});
+            this.ctxFile.Name = "ctxFile";
+            this.ctxFile.ShowImageMargin = false;
+            this.ctxFile.Size = new System.Drawing.Size(138, 48);
+            // 
+            // openFileToolStripMenuItem
+            // 
+            this.openFileToolStripMenuItem.Name = "openFileToolStripMenuItem";
+            this.openFileToolStripMenuItem.Size = new System.Drawing.Size(137, 22);
+            this.openFileToolStripMenuItem.Text = "Open";
+            this.openFileToolStripMenuItem.Click += new System.EventHandler(this.openFileToolStripMenuItem_Click);
+            // 
+            // showInExplorerToolStripMenuItem
+            // 
+            this.showInExplorerToolStripMenuItem.Name = "showInExplorerToolStripMenuItem";
+            this.showInExplorerToolStripMenuItem.Size = new System.Drawing.Size(137, 22);
+            this.showInExplorerToolStripMenuItem.Text = "Show in Explorer";
+            this.showInExplorerToolStripMenuItem.Click += new System.EventHandler(this.showInExplorerToolStripMenuItem_Click);
+            // 
             // btnManage
             // 
             this.btnManage.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
-            this.btnManage.Location = new System.Drawing.Point(425, 219);
+            this.btnManage.Location = new System.Drawing.Point(525, 219);
             this.btnManage.Name = "btnManage";
             this.btnManage.Size = new System.Drawing.Size(141, 23);
             this.btnManage.TabIndex = 13;
@@ -199,12 +231,13 @@
             this.lblTotalFiles,
             this.lblTotalBookmarks,
             this.lblTotalPages,
+            this.lblDamaged,
             this.lblSelected,
             this.lblSpacer,
             this.lblUpdate});
             this.statusStrip1.Location = new System.Drawing.Point(1, 247);
             this.statusStrip1.Name = "statusStrip1";
-            this.statusStrip1.Size = new System.Drawing.Size(572, 24);
+            this.statusStrip1.Size = new System.Drawing.Size(672, 24);
             this.statusStrip1.SizingGrip = false;
             this.statusStrip1.TabIndex = 21;
             this.statusStrip1.Text = "statusStrip1";
@@ -230,6 +263,16 @@
             this.lblTotalPages.Size = new System.Drawing.Size(82, 19);
             this.lblTotalPages.Text = "Total Pages: 0";
             // 
+            // lblDamaged
+            // 
+            this.lblDamaged.BorderSides = System.Windows.Forms.ToolStripStatusLabelBorderSides.Right;
+            this.lblDamaged.IsLink = true;
+            this.lblDamaged.Name = "lblDamaged";
+            this.lblDamaged.Size = new System.Drawing.Size(130, 19);
+            this.lblDamaged.Text = "Warnings: 0";
+            this.lblDamaged.Visible = false;
+            this.lblDamaged.Click += new System.EventHandler(this.lblDamaged_Click);
+            // 
             // lblSelected
             // 
             this.lblSelected.BorderSides = System.Windows.Forms.ToolStripStatusLabelBorderSides.Right;
@@ -253,7 +296,7 @@
             // btnSettings
             // 
             this.btnSettings.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
-            this.btnSettings.Location = new System.Drawing.Point(344, 219);
+            this.btnSettings.Location = new System.Drawing.Point(444, 219);
             this.btnSettings.Name = "btnSettings";
             this.btnSettings.Size = new System.Drawing.Size(75, 23);
             this.btnSettings.TabIndex = 22;
@@ -266,7 +309,7 @@
             this.AllowDrop = true;
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(574, 272);
+            this.ClientSize = new System.Drawing.Size(674, 272);
             this.Controls.Add(this.btnSettings);
             this.Controls.Add(this.btnClearList);
             this.Controls.Add(this.btnManage);
@@ -275,7 +318,7 @@
             this.Font = new System.Drawing.Font("Segoe UI", 8.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));
             this.KeyPreview = true;
-            this.MinimumSize = new System.Drawing.Size(590, 240);
+            this.MinimumSize = new System.Drawing.Size(690, 240);
             this.Name = "MainForm";
             this.Padding = new System.Windows.Forms.Padding(1);
             this.SizeGripStyle = System.Windows.Forms.SizeGripStyle.Hide;
@@ -290,6 +333,7 @@
             ((System.ComponentModel.ISupportInitialize)(this.splitContainer1)).EndInit();
             this.splitContainer1.ResumeLayout(false);
             this.ctxPages.ResumeLayout(false);
+            this.ctxFile.ResumeLayout(false);
             this.statusStrip1.ResumeLayout(false);
             this.statusStrip1.PerformLayout();
             this.ResumeLayout(false);
@@ -303,6 +347,9 @@
 		private System.Windows.Forms.DataGridView dgvFilePages;
 		private System.Windows.Forms.ContextMenuStrip ctxPages;
 		private System.Windows.Forms.ToolStripMenuItem highlightPagesToolStripMenuItem;
+		private System.Windows.Forms.ContextMenuStrip ctxFile;
+		private System.Windows.Forms.ToolStripMenuItem openFileToolStripMenuItem;
+		private System.Windows.Forms.ToolStripMenuItem showInExplorerToolStripMenuItem;
 		private System.Windows.Forms.Button btnManage;
         private System.Windows.Forms.Button btnClearList;
 		private System.Windows.Forms.Timer timer1;
@@ -310,6 +357,7 @@
         private System.Windows.Forms.StatusStrip statusStrip1;
         private System.Windows.Forms.ToolStripStatusLabel lblTotalFiles;
         private System.Windows.Forms.ToolStripStatusLabel lblTotalPages;
+        private System.Windows.Forms.ToolStripStatusLabel lblDamaged;
         private System.Windows.Forms.ToolStripStatusLabel lblSelected;
         private System.Windows.Forms.Button btnSettings;
         private System.Windows.Forms.ToolStripStatusLabel lblUpdate;

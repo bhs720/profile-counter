@@ -12,6 +12,7 @@ namespace TIFPDFCounter
     public partial class MatchingFilesReportWindow : Form
     {
         IEnumerable<IGrouping<string, TPCFile>> matchingFiles;
+        TreeNode pressedNode;
 
         public MatchingFilesReportWindow()
         {
@@ -46,30 +47,44 @@ namespace TIFPDFCounter
                 var file = node.Tag as TPCFile;
                 if (file != null)
                 {
-                    using (var proc = new System.Diagnostics.Process())
-                    {
-                        proc.StartInfo.FileName = "explorer.exe";
-                        proc.StartInfo.Arguments = "/select,\"" + file.Filename + "\"";
-                        proc.StartInfo.ErrorDialog = true;
-                        proc.Start();
-                    }
+                    FileLauncher.ShowInExplorer(this, file.Filename);
                 }
             }
         }
 
+        private void treeView1_AfterSelect(object sender, TreeViewEventArgs e)
+        {
+            bool fileSelected = e.Node != null && e.Node.Tag is TPCFile;
+            btnOpenFolder.Enabled = fileSelected;
+            btnOpenFile.Enabled = fileSelected;
+        }
+
+        private void treeView1_MouseDown(object sender, MouseEventArgs e)
+        {
+            pressedNode = treeView1.GetNodeAt(e.Location);
+        }
+
         private void treeView1_NodeMouseDoubleClick(object sender, TreeNodeMouseClickEventArgs e)
         {
-            if (e.Node != null)
+            // Not e.Node: that is whatever is under the cursor at mouse-up. Double-clicking a
+            // hash expands or collapses it at mouse-down, which can scroll a file under the
+            // cursor before then, and that file would be opened.
+            OpenFile(pressedNode);
+        }
+
+        private void btnOpenFile_Click(object sender, EventArgs e)
+        {
+            OpenFile(treeView1.SelectedNode);
+        }
+
+        private void OpenFile(TreeNode node)
+        {
+            if (node != null)
             {
-                var file = e.Node.Tag as TPCFile;
+                var file = node.Tag as TPCFile;
                 if (file != null)
                 {
-                    using (var proc = new System.Diagnostics.Process())
-                    {
-                        proc.StartInfo.FileName = file.Filename;
-                        proc.StartInfo.ErrorDialog = true;
-                        proc.Start();
-                    }
+                    FileLauncher.Open(this, file.Filename);
                 }
             }
         }

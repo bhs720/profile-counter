@@ -13,7 +13,10 @@ namespace TIFPDFCounter
     ///
     /// PageCount=&lt;n&gt; BookmarkCount=&lt;n&gt;
     /// Page=&lt;pageNum&gt; Size=&lt;widthPt&gt;,&lt;heightPt&gt; Color=&lt;-1|0|1|2&gt;
+    /// Damaged=&lt;pageNum&gt;
     /// </code>
+    /// A Damaged line follows the Page line of a page that has lost its record or some
+    /// of its content. The page is still counted. Undamaged pages have no such line.
     /// </summary>
     public static class PfcToolProtocol
     {
@@ -29,6 +32,9 @@ namespace TIFPDFCounter
         private static readonly Regex PagePattern =
             new Regex(@"^Page=(\d+) Size=([\d\.]+),([\d\.]+) Color=(-?\d+)$", RegexOptions.Compiled);
 
+        private static readonly Regex DamagedPattern =
+            new Regex(@"^Damaged=(\d+)$", RegexOptions.Compiled);
+
         /// <summary>
         /// A page count above this is treated as a protocol violation rather than a
         /// number. TPCFile passes the count to a List capacity, and an implausible one
@@ -39,6 +45,27 @@ namespace TIFPDFCounter
         /// than throwing.
         /// </summary>
         private const int MaxPlausiblePageCount = 1000000;
+
+        private static readonly Regex PageMessagePattern =
+            new Regex(@"^Page (\d+): (.*)$", RegexOptions.Compiled);
+
+        /// <summary>
+        /// Splits a line of stderr such as "Page 3: warning: ..." into the page it is about
+        /// and the message. The page is 0 for a message about the whole file.
+        /// </summary>
+        public static int SplitMessage(string line, out string message)
+        {
+            var match = PageMessagePattern.Match(line);
+            int pageNumber;
+            if (match.Success && TryParseInt32(match.Groups[1].Value, out pageNumber))
+            {
+                message = match.Groups[2].Value;
+                return pageNumber;
+            }
+
+            message = line;
+            return 0;
+        }
 
         /// <summary>
         /// Builds the command line. The threshold must be formatted culture-invariantly:
@@ -107,6 +134,11 @@ namespace TIFPDFCounter
 
                 return PfcToolLine.Page(pageNumber, widthPt / 72m, heightPt / 72m, ToColorMode(color));
             }
+
+            var damaged = DamagedPattern.Match(line);
+            int damagedPageNumber;
+            if (damaged.Success && TryParseInt32(damaged.Groups[1].Value, out damagedPageNumber))
+                return PfcToolLine.Damaged(damagedPageNumber);
 
             return PfcToolLine.Unrecognized();
         }

@@ -179,6 +179,25 @@ namespace TIFPDFCounter.Tests
         }
 
         [Fact]
+        public void Parse_ReadsADamagedLine()
+        {
+            var line = PfcToolProtocol.Parse("Damaged=12");
+
+            Assert.Equal(PfcToolLineKind.Damaged, line.Kind);
+            Assert.Equal(12, line.PageNumber);
+        }
+
+        [Theory]
+        [InlineData("Damaged=")]
+        [InlineData("Damaged=-1")]
+        [InlineData("Damaged=1 ")]
+        [InlineData("Damaged=99999999999")]
+        public void Parse_RejectsAGarbledDamagedLine(string line)
+        {
+            Assert.Equal(PfcToolLineKind.Unrecognized, PfcToolProtocol.Parse(line).Kind);
+        }
+
+        [Fact]
         public void FormatArguments_EmitsMinusOneWhenColourAnalysisIsOff()
         {
             string args = PfcToolProtocol.FormatArguments(@"C:\a.pdf", checkColor: false, colorThreshold: 0.25m, checkPixels: true);

@@ -33,6 +33,12 @@ namespace TIFPDFCounter
         public int PageCount { get; private set; }
         public int BookmarkCount { get; private set; }
 
+        /// <summary>
+        /// What MuPDF said about the file and its pages, shortened for display. Many intact files have
+        /// messages too, so this is detail for a known problem and not a sign of one.
+        /// </summary>
+        public string Messages { get; internal set; } = "";
+
         public void AddPage(int pageNumber, decimal width, decimal height, ColorMode cm)
         {
             AddPage(new TPCFilePage(this, pageNumber, width, height, cm));

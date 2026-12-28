@@ -13,6 +13,8 @@ it is recorded as wrong and flagged, not quietly corrected.
 | Path | Contents |
 | --- | --- |
 | `*.pdf` (3 files) | Real-world PDFs, including the mupdf colour-detection edge case named in its own filename. |
+| `damaged/` (3 files) | Synthetic PDFs that make the app show a warning. See [damaged/](#damaged). |
+| `samples/` (7 files) | Made-up print jobs in several page sizes. See [samples/](#samples). |
 | `libtiff/` (66 files) | The libtiff distribution's sample image corpus, `pics-3.8.0`. |
 
 `libtiff/` was unpacked from
@@ -54,15 +56,16 @@ before exiting non-zero. The exit code is what decides, not the absence of outpu
 
 ## Corpus totals
 
-Dropping all 69 files on the app at once should report:
+Dropping all 79 files on the app at once should report:
 
 | | |
 | --- | --- |
-| Files analysed | 43 |
+| Files analysed | 53 |
 | Files failed | 26 |
-| Pages counted | 117 |
-| Colour pages | 75 |
-| Black-and-white pages | 42 |
+| Pages counted | 158 |
+| Colour pages | 87 |
+| Black-and-white pages | 71 |
+| Warnings (damaged pages) | 5 |
 
 The libtiff half alone accounts for 40 analysed, 26 failed, 42 pages (22 colour, 20 BW).
 Every libtiff failure is one of the four known causes in [Known failures](#known-failures).
@@ -84,6 +87,34 @@ does not model at all.
 The two 630x810pt / 609x791pt outliers are real — those pages are genuinely a slightly
 different size, and they land in the ANSI-A bucket alongside the 612x792pt pages because
 `PageSize` matching uses ranges, not equality.
+
+## damaged/
+
+Small PDFs written from scratch, not taken from real documents. Each has lost a page
+record or a page's content, so it succeeds with its full page count but reports a
+`Damaged=` line for each page listed here, with or without colour analysis. All pages are
+612x792pt (8.5x11in) and there are no bookmarks.
+
+| File | Pages | Damaged pages | Colour split |
+| --- | --- | --- | --- |
+| `lost page.pdf` | 4 | 3 (no page record) | 2 `Color=2`, 2 BW |
+| `lost page content.pdf` | 3 | 2 (content missing) | 3 BW |
+| `several damaged pages.pdf` | 6 | 2 (no page record), 4 and 5 (content missing) | 1 `Color=2`, 5 BW |
+
+## samples/
+
+Every name and drawing in these is invented, so they can be shown in public, such as in
+screenshots.
+
+| File | Pages | Bookmarks | Size | Colour split |
+| --- | --- | --- | --- | --- |
+| `Cover Photo.png` | 1 | 0 | 504x360pt (7x5in) | 1 `Color=1` |
+| `Open House Brochure.pdf` | 2 | 0 | 1224x792pt (17x11in) | 2 `Color=2` |
+| `Open House Brochure (final).pdf` | 2 | 0 | An exact copy, which triggers the duplicates window | 2 `Color=2` |
+| `Riverside Library - Floor Plans.pdf` | 6 | 6 | 2592x1728pt (36x24in) | 1 `Color=2`, 5 BW |
+| `Riverside Library - Project Manual.pdf` | 12 | 12 | 612x792pt (8.5x11in) | 2 `Color=2`, 10 BW |
+| `Riverside Library - Site Survey.pdf` | 2 | 0 | 2448x1584pt (34x22in) | 1 `Color=2`, 1 BW |
+| `Scanned Notes.tif` | 3 | 0 | 612x792pt (8.5x11in) | 3 BW |
 
 ## libtiff/
 
@@ -218,7 +249,7 @@ powershell -File <skill>/scripts/Run-Regression.ps1 -CorpusRoot C:\git\profile-c
 | `BOTH_FAIL` | 6 |
 | `COLOR` | 1 |
 
-(70 files: the 69 above plus this document, which both binaries correctly refuse.)
+(70 files: the 69 outside `damaged/` and `samples/`, which were added later, plus this document, which both binaries correctly refuse.)
 
 **The failure sets are identical** — the same 27 files fail under both, so nothing in
 `libtiff/` regressed across the rename of the tool, the mupdf upgrade, or the local

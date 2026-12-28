@@ -8,6 +8,8 @@ namespace TIFPDFCounter
         Header,
         /// <summary>Page=# Size=#.#,#.# Color=#</summary>
         Page,
+        /// <summary>Damaged=#</summary>
+        Damaged,
         /// <summary>A protocol violation. The file fails.</summary>
         Unrecognized
     }
@@ -46,6 +48,11 @@ namespace TIFPDFCounter
                 PageCount = pageCount,
                 BookmarkCount = bookmarkCount
             };
+        }
+
+        internal static PfcToolLine Damaged(int pageNumber)
+        {
+            return new PfcToolLine { Kind = PfcToolLineKind.Damaged, PageNumber = pageNumber };
         }
 
         internal static PfcToolLine Page(int pageNumber, decimal widthInches, decimal heightInches, ColorMode colorMode)

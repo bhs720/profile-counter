@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
+using System.Linq;
 using Xunit;
 
 namespace TIFPDFCounter.Tests
@@ -77,6 +78,73 @@ namespace TIFPDFCounter.Tests
             // A regression that dropped the dispose would leak a Process handle per
             // file -- invisible on a handful of files, fatal on a batch of thousands.
             Assert.True(h.Process.Disposed);
+        }
+
+        [Fact]
+        public void ADamagedLineMarksOnlyThatPageWithoutFailingTheFile()
+        {
+            var h = new Harness();
+            h.Analyzer.Go();
+            h.Process.EmitStdout("PageCount=3 BookmarkCount=0");
+            h.Process.EmitStdout("Page=1 Size=612.0,792.0 Color=0");
+            h.Process.EmitStdout("Page=2 Size=612.0,792.0 Color=0");
+            h.Process.EmitStdout("Damaged=2");
+            h.Process.EmitStdout("Page=3 Size=612.0,792.0 Color=0");
+            h.Process.Finish(0, "stdout", "stderr", "exit");
+
+            Assert.False(h.Analyzer.Failed);
+            Assert.Equal(new[] { false, true, false }, h.Analyzer.Result.Pages.Select(p => p.Damaged));
+        }
+
+        [Fact]
+        public void ASuccessfulFileKeepsItsMessages()
+        {
+            var h = new Harness();
+            h.GoAndReportOnePage();
+            h.Process.EmitStderr("warning: repairing PDF document");
+            h.Process.Finish(0, "stdout", "exit", "stderr");
+
+            Assert.False(h.Analyzer.Failed);
+            Assert.Equal("warning: repairing PDF document", h.Analyzer.Result.Messages);
+        }
+
+        [Fact]
+        public void ADamagedPageGetsOnlyItsOwnMessages()
+        {
+            var h = new Harness();
+            h.Analyzer.Go();
+            h.Process.EmitStderr("warning: about the file");
+            h.Process.EmitStdout("PageCount=3 BookmarkCount=0");
+            h.Process.EmitStdout("Page=1 Size=612.0,792.0 Color=0");
+            h.Process.EmitStderr("Page 1: warning: about an intact page");
+            h.Process.EmitStdout("Page=2 Size=612.0,792.0 Color=0");
+            h.Process.EmitStdout("Damaged=2");
+            h.Process.EmitStderr("Page 2: page content is missing");
+            h.Process.EmitStdout("Page=3 Size=612.0,792.0 Color=0");
+            h.Process.EmitStdout("Damaged=3");
+            h.Process.EmitStderr("Page 3: page record is missing");
+            h.Process.Finish(0, "stdout", "exit", "stderr");
+
+            var result = h.Analyzer.Result;
+            Assert.Equal(new[] { "", "page content is missing", "page record is missing" }, result.Pages.Select(p => p.Messages));
+            Assert.Equal(
+                "warning: about the file\r\nwarning: about an intact page\r\npage content is missing\r\npage record is missing",
+                result.Messages);
+        }
+
+        [Theory]
+        [InlineData("Damaged=2")]
+        [InlineData("PageCount=1 BookmarkCount=0|Damaged=1")]
+        [InlineData("PageCount=1 BookmarkCount=0|Page=1 Size=612.0,792.0 Color=0|Damaged=2")]
+        public void ADamagedLineThatDoesNotFollowItsPageFailsTheFile(string stdout)
+        {
+            var h = new Harness();
+            h.Analyzer.Go();
+            foreach (string line in stdout.Split('|'))
+                h.Process.EmitStdout(line);
+            h.Process.Finish(0, "stdout", "stderr", "exit");
+
+            Assert.True(h.Analyzer.Failed);
         }
 
         [Fact]
