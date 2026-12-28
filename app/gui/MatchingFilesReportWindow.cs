@@ -68,9 +68,19 @@ namespace TIFPDFCounter
             // Not e.Node: that is whatever is under the cursor at mouse-up. Double-clicking a
             // hash expands or collapses it at mouse-down, which can scroll a file under the
             // cursor before then, and that file would be opened.
-            if (pressedNode != null)
+            OpenFile(pressedNode);
+        }
+
+        private void btnOpenFile_Click(object sender, EventArgs e)
+        {
+            OpenFile(treeView1.SelectedNode);
+        }
+
+        private static void OpenFile(TreeNode node)
+        {
+            if (node != null)
             {
-                var file = pressedNode.Tag as TPCFile;
+                var file = node.Tag as TPCFile;
                 if (file != null)
                 {
                     using (var proc = new System.Diagnostics.Process())
