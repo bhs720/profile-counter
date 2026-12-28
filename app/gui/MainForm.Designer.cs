@@ -269,7 +269,7 @@
             this.lblDamaged.IsLink = true;
             this.lblDamaged.Name = "lblDamaged";
             this.lblDamaged.Size = new System.Drawing.Size(130, 19);
-            this.lblDamaged.Text = "Possibly damaged: 0";
+            this.lblDamaged.Text = "Warnings: 0";
             this.lblDamaged.Visible = false;
             this.lblDamaged.Click += new System.EventHandler(this.lblDamaged_Click);
             // 

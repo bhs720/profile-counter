@@ -228,7 +228,7 @@ namespace TIFPDFCounter
 
         private void UpdateDamagedLabel()
         {
-            lblDamaged.Text = "\u26a0 Possibly damaged: " + damagedRows.Count;
+            lblDamaged.Text = "\u26a0 Warnings: " + damagedRows.Count;
             lblDamaged.Visible = damagedRows.Count > 0;
         }
 
