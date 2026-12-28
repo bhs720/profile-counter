@@ -323,12 +323,7 @@ namespace TIFPDFCounter
                     lblUpdate.IsLink = true;
                     lblUpdate.Click += delegate
                     {
-                        using (var proc = new Process())
-                        {
-                            proc.StartInfo.FileName = downloadLink;
-                            proc.StartInfo.ErrorDialog = true;
-                            proc.Start();
-                        }
+                        WebLink.Open(this, downloadLink);
                     };
                 }
                 else
