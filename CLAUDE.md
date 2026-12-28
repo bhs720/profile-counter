@@ -99,6 +99,13 @@ Page=<pageNum> Size=<widthPt>,<heightPt> Color=<-1|0|1|2>
 ```
 `Size` is in PDF points; `FileAnalyzer` converts to inches (÷72) before building a `TPCFilePage`. `Color` is `-1` (unknown/analysis skipped or failed), `0` (BW), `1` or `2` (color) — mapped to the `ColorMode` enum. A non-zero exit code, a missing/garbled line, a page count of zero, or a page count that doesn't match the number of `Page=` lines received are all treated as failures (`FileAnalyzer.Fail`).
 
+stderr carries MuPDF's own warnings and is otherwise only shown when a file fails. The
+exception is `PfcToolProtocol.IsDamageMessage`: two messages mean a PDF has lost pages or
+page content even though it succeeds with a full page count. `FileAnalyzer` then sets
+`TPCFile.MayBeDamaged`, and `MainForm` marks the file. The match is on MuPDF's exact
+wording, so an integration test checks it against the real tool. Do not add "repairing PDF
+document": most files that trigger it are intact.
+
 ## Processing pipeline (C# side)
 
 The managed side is two assemblies. `app/gui` is the WinForms application;

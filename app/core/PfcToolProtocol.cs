@@ -111,6 +111,25 @@ namespace TIFPDFCounter
             return PfcToolLine.Unrecognized();
         }
 
+        /// <summary>
+        /// Recognises a line of stderr meaning that part of a PDF is lost: a page the
+        /// file lists has no usable page record, or a page's content is missing. MuPDF
+        /// carries on past both, so the file succeeds and reports its full page count,
+        /// with blank pages where the damage is.
+        /// <para>
+        /// Kept narrow on purpose, because a warning that is often wrong gets ignored.
+        /// Over 1,358 distinct PDFs these two messages picked out five files, all really
+        /// damaged. "repairing PDF document" also picked out eight whose pages were all
+        /// intact, and "read error; treating as end of file" is printed for a valid
+        /// old-style JPEG TIFF while finding no PDF that these two miss.
+        /// </para>
+        /// </summary>
+        public static bool IsDamageMessage(string line)
+        {
+            return line.Contains("non-page object in page tree")
+                || line.Contains("content stream is not a stream");
+        }
+
         private static bool TryParseInt32(string value, out int result)
         {
             return int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out result);

@@ -11,14 +11,27 @@ namespace TIFPDFCounter.Tests
     {
         public PfcToolFactAttribute()
         {
+            Skip = SkipReason();
+        }
+
+        internal static string SkipReason()
+        {
             if (RepoLayout.PfcToolPath == null)
-            {
-                Skip = "pfc-tool.exe has not been built. Run: msbuild app\\pfc-tool\\pfc-tool.sln /p:Configuration=Release /p:Platform=x64";
-            }
-            else if (RepoLayout.TestFilesDirectory == null)
-            {
-                Skip = "The 'test-files' directory was not found.";
-            }
+                return "pfc-tool.exe has not been built. Run: msbuild app\\pfc-tool\\pfc-tool.sln /p:Configuration=Release /p:Platform=x64";
+
+            if (RepoLayout.TestFilesDirectory == null)
+                return "The 'test-files' directory was not found.";
+
+            return null;
+        }
+    }
+
+    /// <summary>The Theory counterpart of <see cref="PfcToolFactAttribute"/>.</summary>
+    public sealed class PfcToolTheoryAttribute : TheoryAttribute
+    {
+        public PfcToolTheoryAttribute()
+        {
+            Skip = PfcToolFactAttribute.SkipReason();
         }
     }
 }

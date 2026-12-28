@@ -153,6 +153,12 @@ namespace TIFPDFCounter
         /// </summary>
         private readonly object errorsLock = new object();
 
+        /// <summary>
+        /// Set from the stderr reader, which can run before stdout has produced a
+        /// <see cref="Result"/> to mark, so it is only applied on completion.
+        /// </summary>
+        private volatile bool damageReported;
+
         public delegate void ProgressChangedEventHandler(FileAnalyzer instance, int completed, int total);
         public delegate void AnalysisCompleteEventHandler(FileAnalyzer instance);
         public event ProgressChangedEventHandler ProgressChanged = delegate { /* empty in case of no subscribers */ };
@@ -288,6 +294,9 @@ namespace TIFPDFCounter
         {
             if (line.Length > 0)
                 AppendError(line);
+
+            if (PfcToolProtocol.IsDamageMessage(line))
+                damageReported = true;
         }
 
         private void OnOutputEnded()
@@ -386,6 +395,9 @@ namespace TIFPDFCounter
                     Fail("Page count mismatch. Expected=" + Result.PageCount + " Received=" + Result.Pages.Count);
                 }
             }
+
+            if (Result != null)
+                Result.MayBeDamaged = damageReported;
         }
 
         private void OnOutputLine(string data)

@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Diagnostics;
+using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Net;
@@ -24,6 +25,11 @@ namespace TIFPDFCounter
         }
 
         List<TPCFile> AcceptedFiles { get; set; }
+
+        // Grid rows holding the filename of a possibly damaged file, top to bottom. The
+        // columns are not sortable, so a row's position never changes once populated.
+        private readonly List<int> damagedRows = new List<int>();
+        private int nextDamagedRow;
 
         protected override void OnDragEnter(DragEventArgs drgevent)
         {
@@ -149,6 +155,8 @@ namespace TIFPDFCounter
                 Cursor = Cursors.WaitCursor;
                 System.Diagnostics.Debug.Print($"{DateTime.Now} Initializing DataTable");
                 DataTable dt = Grid_FilePages_GetNewDataTable();
+                damagedRows.Clear();
+                nextDamagedRow = 0;
 
                 System.Diagnostics.Debug.Print($"{DateTime.Now} Generating rows");
                 foreach (var page in files
@@ -156,6 +164,11 @@ namespace TIFPDFCounter
                     .SelectMany(f => f.Pages))
                 {
                     string filename = page.PageNumber == 1 ? Path.GetFileName(page.ParentFile.Filename) : "";
+                    if (IsDamagedFileRow(page))
+                    {
+                        filename = "\u26a0 " + filename;
+                        damagedRows.Add(dt.Rows.Count);
+                    }
                     string pageNumber = page.PageNumber.ToString();
                     string pageColor = page.ColorMode.ToString();
                     string pageSize = string.Format("{0:F2} \u00d7 {1:F2}", page.Width, page.Height);
@@ -174,6 +187,65 @@ namespace TIFPDFCounter
             {
                 Cursor = Cursors.Default;
             }
+        }
+
+        /// <summary>
+        /// Only the row showing the filename is marked. Marking every page would imply
+        /// they are all damaged, when usually only a few are.
+        /// </summary>
+        private static bool IsDamagedFileRow(TPCFilePage page)
+        {
+            return page.PageNumber == 1 && page.ParentFile.MayBeDamaged;
+        }
+
+        private bool IsDamagedFilenameCell(int columnIndex, int rowIndex)
+        {
+            return columnIndex >= 0
+                && dgvFilePages.Columns[columnIndex].Name == "Filename"
+                && damagedRows.BinarySearch(rowIndex) >= 0;
+        }
+
+        private void dgvFilePages_CellFormatting(object sender, DataGridViewCellFormattingEventArgs e)
+        {
+            if (IsDamagedFilenameCell(e.ColumnIndex, e.RowIndex))
+            {
+                e.CellStyle.BackColor = Color.FromArgb(255, 213, 128);
+                e.CellStyle.ForeColor = Color.Black;
+            }
+        }
+
+        private void dgvFilePages_CellToolTipTextNeeded(object sender, DataGridViewCellToolTipTextNeededEventArgs e)
+        {
+            if (IsDamagedFilenameCell(e.ColumnIndex, e.RowIndex))
+            {
+                // This replaces the tooltip that shows a filename too long for its
+                // column, so include the filename.
+                e.ToolTipText = dgvFilePages[e.ColumnIndex, e.RowIndex].Value + "\r\n\r\n" +
+                    "This PDF appears to be damaged. Its pages were counted, but some may be\r\n" +
+                    "blank or incomplete. Open the file and check it.";
+            }
+        }
+
+        private void UpdateDamagedLabel()
+        {
+            lblDamaged.Text = "\u26a0 Possibly damaged: " + damagedRows.Count;
+            lblDamaged.Visible = damagedRows.Count > 0;
+        }
+
+        /// <summary>
+        /// Each click goes to the next damaged file, returning to the first after the last.
+        /// </summary>
+        private void lblDamaged_Click(object sender, EventArgs e)
+        {
+            if (damagedRows.Count == 0)
+                return;
+
+            int rowIndex = damagedRows[nextDamagedRow];
+            nextDamagedRow = (nextDamagedRow + 1) % damagedRows.Count;
+
+            dgvFilePages.CurrentCell = dgvFilePages.Rows[rowIndex].Cells["Page"];
+            dgvFilePages.FirstDisplayedScrollingRowIndex = rowIndex;
+            dgvFilePages.Focus();
         }
 
         private void Grid_FilePages_Initialize()
@@ -268,6 +340,7 @@ namespace TIFPDFCounter
             lblTotalFiles.Text = "Total Files: " + AcceptedFiles.Count.ToString();
             lblTotalBookmarks.Text = "Total Bookmarks: " + AcceptedFiles.Sum(af => af.BookmarkCount).ToString();
             lblTotalPages.Text = "Total Pages: " + AcceptedFiles.Sum(af => af.PageCount).ToString();
+            UpdateDamagedLabel();
         }
 
         void MainFormFormClosing(object sender, FormClosingEventArgs e)
@@ -387,6 +460,8 @@ namespace TIFPDFCounter
             lblTotalBookmarks.Text = "Total Bookmarks: 0";
             lblTotalFiles.Text = "Total Files: 0";
             lblSelected.Text = "Selected: 0";
+            damagedRows.Clear();
+            UpdateDamagedLabel();
             Grid_FilePages_Initialize();
             dgvCounters.Rows.Clear();
             AcceptedFiles.Clear();

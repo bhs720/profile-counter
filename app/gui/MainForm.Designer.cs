@@ -45,6 +45,7 @@
             this.lblTotalFiles = new System.Windows.Forms.ToolStripStatusLabel();
             this.lblTotalBookmarks = new System.Windows.Forms.ToolStripStatusLabel();
             this.lblTotalPages = new System.Windows.Forms.ToolStripStatusLabel();
+            this.lblDamaged = new System.Windows.Forms.ToolStripStatusLabel();
             this.lblSelected = new System.Windows.Forms.ToolStripStatusLabel();
             this.lblSpacer = new System.Windows.Forms.ToolStripStatusLabel();
             this.lblUpdate = new System.Windows.Forms.ToolStripStatusLabel();
@@ -79,6 +80,8 @@
             this.dgvFilePages.ShowRowErrors = false;
             this.dgvFilePages.Size = new System.Drawing.Size(336, 205);
             this.dgvFilePages.TabIndex = 0;
+            this.dgvFilePages.CellFormatting += new System.Windows.Forms.DataGridViewCellFormattingEventHandler(this.dgvFilePages_CellFormatting);
+            this.dgvFilePages.CellToolTipTextNeeded += new System.Windows.Forms.DataGridViewCellToolTipTextNeededEventHandler(this.dgvFilePages_CellToolTipTextNeeded);
             this.dgvFilePages.SelectionChanged += new System.EventHandler(this.dgvFilePages_SelectionChanged);
             // 
             // dgvCounters
@@ -199,6 +202,7 @@
             this.lblTotalFiles,
             this.lblTotalBookmarks,
             this.lblTotalPages,
+            this.lblDamaged,
             this.lblSelected,
             this.lblSpacer,
             this.lblUpdate});
@@ -229,6 +233,16 @@
             this.lblTotalPages.Name = "lblTotalPages";
             this.lblTotalPages.Size = new System.Drawing.Size(82, 19);
             this.lblTotalPages.Text = "Total Pages: 0";
+            // 
+            // lblDamaged
+            // 
+            this.lblDamaged.BorderSides = System.Windows.Forms.ToolStripStatusLabelBorderSides.Right;
+            this.lblDamaged.IsLink = true;
+            this.lblDamaged.Name = "lblDamaged";
+            this.lblDamaged.Size = new System.Drawing.Size(130, 19);
+            this.lblDamaged.Text = "Possibly damaged: 0";
+            this.lblDamaged.Visible = false;
+            this.lblDamaged.Click += new System.EventHandler(this.lblDamaged_Click);
             // 
             // lblSelected
             // 
@@ -275,7 +289,7 @@
             this.Font = new System.Drawing.Font("Segoe UI", 8.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));
             this.KeyPreview = true;
-            this.MinimumSize = new System.Drawing.Size(590, 240);
+            this.MinimumSize = new System.Drawing.Size(690, 240);
             this.Name = "MainForm";
             this.Padding = new System.Windows.Forms.Padding(1);
             this.SizeGripStyle = System.Windows.Forms.SizeGripStyle.Hide;
@@ -310,6 +324,7 @@
         private System.Windows.Forms.StatusStrip statusStrip1;
         private System.Windows.Forms.ToolStripStatusLabel lblTotalFiles;
         private System.Windows.Forms.ToolStripStatusLabel lblTotalPages;
+        private System.Windows.Forms.ToolStripStatusLabel lblDamaged;
         private System.Windows.Forms.ToolStripStatusLabel lblSelected;
         private System.Windows.Forms.Button btnSettings;
         private System.Windows.Forms.ToolStripStatusLabel lblUpdate;
