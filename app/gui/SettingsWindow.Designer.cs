@@ -61,6 +61,7 @@ namespace TIFPDFCounter
             this.lblAppVersion = new System.Windows.Forms.Label();
             this.lblAppWebSite = new System.Windows.Forms.LinkLabel();
             this.chkDuplicateFiles = new System.Windows.Forms.CheckBox();
+            this.chkWarnings = new System.Windows.Forms.CheckBox();
             this.chkUpdates = new System.Windows.Forms.CheckBox();
             this.toolTip1 = new System.Windows.Forms.ToolTip(this.components);
             this.groupBox1.SuspendLayout();
@@ -70,10 +71,10 @@ namespace TIFPDFCounter
             // btnOK
             // 
             this.btnOK.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
-            this.btnOK.Location = new System.Drawing.Point(143, 311);
+            this.btnOK.Location = new System.Drawing.Point(143, 334);
             this.btnOK.Name = "btnOK";
             this.btnOK.Size = new System.Drawing.Size(75, 23);
-            this.btnOK.TabIndex = 4;
+            this.btnOK.TabIndex = 5;
             this.btnOK.Text = "OK";
             this.btnOK.UseVisualStyleBackColor = true;
             this.btnOK.Click += new System.EventHandler(this.BtnOKClick);
@@ -82,10 +83,10 @@ namespace TIFPDFCounter
             // 
             this.btnCancel.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
             this.btnCancel.DialogResult = System.Windows.Forms.DialogResult.Cancel;
-            this.btnCancel.Location = new System.Drawing.Point(224, 311);
+            this.btnCancel.Location = new System.Drawing.Point(224, 334);
             this.btnCancel.Name = "btnCancel";
             this.btnCancel.Size = new System.Drawing.Size(75, 23);
-            this.btnCancel.TabIndex = 5;
+            this.btnCancel.TabIndex = 6;
             this.btnCancel.Text = "Cancel";
             this.btnCancel.UseVisualStyleBackColor = true;
             // 
@@ -248,13 +249,28 @@ namespace TIFPDFCounter
                     "are byte-for-byte identical, even if they are named differently.");
             this.chkDuplicateFiles.UseVisualStyleBackColor = true;
             // 
+            // chkWarnings
+            // 
+            this.chkWarnings.AutoSize = true;
+            this.chkWarnings.Location = new System.Drawing.Point(27, 263);
+            this.chkWarnings.Name = "chkWarnings";
+            this.chkWarnings.Size = new System.Drawing.Size(197, 17);
+            this.chkWarnings.TabIndex = 3;
+            this.chkWarnings.Text = "Show warnings for damaged pages";
+            this.toolTip1.SetToolTip(this.chkWarnings, "Mark pages that appear to be damaged, and show how many\r\n" +
+                    "there are.\r\n" +
+                    "\r\n" +
+                    "When turned off, these pages are still counted, but nothing\r\n" +
+                    "tells you that they may be blank or incomplete.");
+            this.chkWarnings.UseVisualStyleBackColor = true;
+            // 
             // chkUpdates
             // 
             this.chkUpdates.AutoSize = true;
-            this.chkUpdates.Location = new System.Drawing.Point(27, 263);
+            this.chkUpdates.Location = new System.Drawing.Point(27, 286);
             this.chkUpdates.Name = "chkUpdates";
             this.chkUpdates.Size = new System.Drawing.Size(177, 17);
-            this.chkUpdates.TabIndex = 3;
+            this.chkUpdates.TabIndex = 4;
             this.chkUpdates.Text = "Check for updates on startup";
             this.toolTip1.SetToolTip(this.chkUpdates, "When ProFile Counter starts, ask its web site whether a newer\r\n" +
                     "version is available. Nothing is downloaded or installed\r\n" +
@@ -273,9 +289,10 @@ namespace TIFPDFCounter
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.CancelButton = this.btnCancel;
-            this.ClientSize = new System.Drawing.Size(311, 346);
+            this.ClientSize = new System.Drawing.Size(311, 369);
             this.Controls.Add(this.chkColorAnalysis);
             this.Controls.Add(this.chkUpdates);
+            this.Controls.Add(this.chkWarnings);
             this.Controls.Add(this.chkDuplicateFiles);
             this.Controls.Add(this.lblAppWebSite);
             this.Controls.Add(this.lblAppVersion);
@@ -311,6 +328,7 @@ namespace TIFPDFCounter
         private System.Windows.Forms.Label label2;
         private System.Windows.Forms.TrackBar tbColorSensitivity;
         private System.Windows.Forms.TextBox txtColorSensitivity;
+        private System.Windows.Forms.CheckBox chkWarnings;
         private System.Windows.Forms.CheckBox chkUpdates;
         private System.Windows.Forms.CheckBox chkImagePixels;
         private System.Windows.Forms.Button button1;
