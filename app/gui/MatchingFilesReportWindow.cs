@@ -58,6 +58,13 @@ namespace TIFPDFCounter
             }
         }
 
+        private void treeView1_AfterSelect(object sender, TreeViewEventArgs e)
+        {
+            bool fileSelected = e.Node != null && e.Node.Tag is TPCFile;
+            btnOpenFolder.Enabled = fileSelected;
+            btnOpenFile.Enabled = fileSelected;
+        }
+
         private void treeView1_MouseDown(object sender, MouseEventArgs e)
         {
             pressedNode = treeView1.GetNodeAt(e.Location);
