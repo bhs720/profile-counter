@@ -38,6 +38,9 @@
             this.splitContainer1 = new System.Windows.Forms.SplitContainer();
             this.ctxPages = new System.Windows.Forms.ContextMenuStrip(this.components);
             this.highlightPagesToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.ctxFile = new System.Windows.Forms.ContextMenuStrip(this.components);
+            this.openFileToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.showInExplorerToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.btnManage = new System.Windows.Forms.Button();
             this.btnClearList = new System.Windows.Forms.Button();
             this.timer1 = new System.Windows.Forms.Timer(this.components);
@@ -56,6 +59,7 @@
             this.splitContainer1.Panel2.SuspendLayout();
             this.splitContainer1.SuspendLayout();
             this.ctxPages.SuspendLayout();
+            this.ctxFile.SuspendLayout();
             this.statusStrip1.SuspendLayout();
             this.SuspendLayout();
             // 
@@ -79,6 +83,8 @@
             this.dgvFilePages.ShowRowErrors = false;
             this.dgvFilePages.Size = new System.Drawing.Size(336, 205);
             this.dgvFilePages.TabIndex = 0;
+            this.dgvFilePages.CellMouseDoubleClick += new System.Windows.Forms.DataGridViewCellMouseEventHandler(this.dgvFilePages_CellMouseDoubleClick);
+            this.dgvFilePages.MouseDown += new System.Windows.Forms.MouseEventHandler(this.dgvFilePages_MouseDown);
             this.dgvFilePages.SelectionChanged += new System.EventHandler(this.dgvFilePages_SelectionChanged);
             // 
             // dgvCounters
@@ -166,6 +172,29 @@
             this.highlightPagesToolStripMenuItem.Size = new System.Drawing.Size(114, 22);
             this.highlightPagesToolStripMenuItem.Text = "Select Pages";
             this.highlightPagesToolStripMenuItem.Click += new System.EventHandler(this.HighlightPagesToolStripMenuItemClick);
+            // 
+            // ctxFile
+            // 
+            this.ctxFile.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
+            this.openFileToolStripMenuItem,
+            this.showInExplorerToolStripMenuItem});
+            this.ctxFile.Name = "ctxFile";
+            this.ctxFile.ShowImageMargin = false;
+            this.ctxFile.Size = new System.Drawing.Size(138, 48);
+            // 
+            // openFileToolStripMenuItem
+            // 
+            this.openFileToolStripMenuItem.Name = "openFileToolStripMenuItem";
+            this.openFileToolStripMenuItem.Size = new System.Drawing.Size(137, 22);
+            this.openFileToolStripMenuItem.Text = "Open";
+            this.openFileToolStripMenuItem.Click += new System.EventHandler(this.openFileToolStripMenuItem_Click);
+            // 
+            // showInExplorerToolStripMenuItem
+            // 
+            this.showInExplorerToolStripMenuItem.Name = "showInExplorerToolStripMenuItem";
+            this.showInExplorerToolStripMenuItem.Size = new System.Drawing.Size(137, 22);
+            this.showInExplorerToolStripMenuItem.Text = "Show in Explorer";
+            this.showInExplorerToolStripMenuItem.Click += new System.EventHandler(this.showInExplorerToolStripMenuItem_Click);
             // 
             // btnManage
             // 
@@ -290,6 +319,7 @@
             ((System.ComponentModel.ISupportInitialize)(this.splitContainer1)).EndInit();
             this.splitContainer1.ResumeLayout(false);
             this.ctxPages.ResumeLayout(false);
+            this.ctxFile.ResumeLayout(false);
             this.statusStrip1.ResumeLayout(false);
             this.statusStrip1.PerformLayout();
             this.ResumeLayout(false);
@@ -303,6 +333,9 @@
 		private System.Windows.Forms.DataGridView dgvFilePages;
 		private System.Windows.Forms.ContextMenuStrip ctxPages;
 		private System.Windows.Forms.ToolStripMenuItem highlightPagesToolStripMenuItem;
+		private System.Windows.Forms.ContextMenuStrip ctxFile;
+		private System.Windows.Forms.ToolStripMenuItem openFileToolStripMenuItem;
+		private System.Windows.Forms.ToolStripMenuItem showInExplorerToolStripMenuItem;
 		private System.Windows.Forms.Button btnManage;
         private System.Windows.Forms.Button btnClearList;
 		private System.Windows.Forms.Timer timer1;

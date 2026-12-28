@@ -431,6 +431,57 @@ namespace TIFPDFCounter
             lblSelected.Text = "Selected: " + dgvFilePages.SelectedRows.Count;
         }
 
+        private TPCFile FileAtRow(int rowIndex)
+        {
+            var page = dgvFilePages.Rows[rowIndex].Cells["Object"].Value as TPCFilePage;
+            return page?.ParentFile;
+        }
+
+        private void dgvFilePages_CellMouseDoubleClick(object sender, DataGridViewCellMouseEventArgs e)
+        {
+            if (e.Button != MouseButtons.Left || e.RowIndex < 0)
+                return;
+
+            var file = FileAtRow(e.RowIndex);
+            if (file != null)
+            {
+                // Posted, because the grid holds the mouse until this event returns.
+                BeginInvoke(new Action(() => FileLauncher.Open(this, file.Filename)));
+            }
+        }
+
+        private void dgvFilePages_MouseDown(object sender, MouseEventArgs e)
+        {
+            if (e.Button == MouseButtons.Right)
+            {
+                int rowIndex = dgvFilePages.HitTest(e.X, e.Y).RowIndex;
+                if (rowIndex >= 0)
+                {
+                    if (!dgvFilePages.Rows[rowIndex].Selected)
+                    {
+                        dgvFilePages.ClearSelection();
+                        dgvFilePages.Rows[rowIndex].Selected = true;
+                    }
+
+                    // The commands act on the clicked row's file, however many rows are selected.
+                    ctxFile.Tag = FileAtRow(rowIndex);
+                    ctxFile.Show(dgvFilePages.PointToScreen(e.Location));
+                }
+            }
+        }
+
+        private void openFileToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            if (ctxFile.Tag is TPCFile file)
+                FileLauncher.Open(this, file.Filename);
+        }
+
+        private void showInExplorerToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            if (ctxFile.Tag is TPCFile file)
+                FileLauncher.ShowInExplorer(this, file.Filename);
+        }
+
         private void btnSettings_Click(object sender, EventArgs e)
         {
             using (var settingsWindow = new SettingsWindow())
