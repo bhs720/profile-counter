@@ -59,6 +59,8 @@ What happens when the program starts:
 | None | None | First run: use defaults and say nothing |
 
 - **`UserSettings.xml` is never written, renamed or deleted** by this version.
+- **Older formats:** 3.2.0 called the page size list `PageStore`, which is imported. 3.0 and 3.1
+  described a page size differently, so their file counts as damaged.
 - **Unknown settings** in the JSON file are kept and written back on save, so a later version's
   settings survive a visit to this one. This applies at the top level only: an unknown property
   inside a page size is ignored and not kept.

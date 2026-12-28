@@ -112,6 +112,16 @@ namespace TIFPDFCounter.Tests
         }
 
         [Fact]
+        public void ANullValueKeepsTheDefaultAndTheOtherSettings()
+        {
+            File.WriteAllText(path, "{\"Name\":\"mine\",\"OnByDefault\":null}");
+            var settings = new SettingsFile<Sample>(path).Load();
+
+            Assert.True(settings.OnByDefault);
+            Assert.Equal("mine", settings.Name);
+        }
+
+        [Fact]
         public void NumbersDoNotDependOnTheCulture()
         {
             var original = Thread.CurrentThread.CurrentCulture;

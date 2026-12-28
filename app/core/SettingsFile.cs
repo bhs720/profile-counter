@@ -20,10 +20,12 @@ namespace TIFPDFCounter
     /// </summary>
     public sealed class SettingsFile<T> where T : class
     {
-        // The two parse options keep the settings we do not know exactly as they were written.
+        // The parse options keep the settings we do not know exactly as they were written.
         private static readonly JsonSerializerSettings Format = new JsonSerializerSettings
         {
             Formatting = Formatting.Indented,
+            // A null would otherwise reject the whole file for any setting that cannot hold one.
+            NullValueHandling = NullValueHandling.Ignore,
             DateParseHandling = DateParseHandling.None,
             FloatParseHandling = FloatParseHandling.Decimal,
             Converters = { new StringEnumConverter() }

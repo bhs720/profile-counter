@@ -81,6 +81,33 @@ namespace TIFPDFCounter.Tests
             Assert.True(settings.ShowWarnings);
         }
 
+        /// <summary>Up to 3.2.0 the list had another name.</summary>
+        [Fact]
+        public void PageSizesFrom320AreImported()
+        {
+            File.WriteAllText(xmlPath, OldXml.Replace("PageSizes>", "PageStore>"));
+            var store = new UserSettingsStore(folder);
+
+            Assert.Equal("mine", Assert.Single(store.Load().PageSizes).Name);
+            Assert.Null(store.Problem);
+        }
+
+        /// <summary>
+        /// 3.0 and 3.1 described a page size differently. Importing what is left of it
+        /// would give sizes that match nothing, without saying so.
+        /// </summary>
+        [Theory]
+        [InlineData("<UserSettings><PageStore><PageSize><Width><Min>8</Min><Max>9</Max></Width><Height><Min>10</Min><Max>12</Max></Height><Name>mine</Name><Active>true</Active></PageSize></PageStore></UserSettings>")]
+        [InlineData("<UserSettings xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:nil=\"true\" />")]
+        public void OldSettingsThatCannotBeImportedAreReported(string xml)
+        {
+            File.WriteAllText(xmlPath, xml);
+            var store = new UserSettingsStore(folder);
+
+            Assert.Equal(13, store.Load().PageSizes.Count);
+            Assert.Contains(xmlPath, store.Problem);
+        }
+
         [Fact]
         public void ImportedSettingsAreTheSameAfterSaving()
         {

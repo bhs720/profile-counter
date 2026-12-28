@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Xml.Linq;
 using System.Xml.Serialization;
 
 namespace TIFPDFCounter
@@ -88,8 +89,31 @@ namespace TIFPDFCounter
 
             try
             {
+                XDocument document;
                 using (var stream = new MemoryStream(contents))
-                    return (UserSettings)new XmlSerializer(typeof(UserSettings)).Deserialize(stream);
+                    document = XDocument.Load(stream);
+
+                // The name of the list up to 3.2.0.
+                var pageStore = document.Root.Element("PageStore");
+                if (pageStore != null)
+                    pageStore.Name = "PageSizes";
+
+                // Only versions already released write this file, so nothing in it should be
+                // unfamiliar except the page sizes of 3.0 and 3.1, which had another format.
+                // Ignoring those would leave the user without any, and with no message.
+                var xml = new XmlSerializer(typeof(UserSettings));
+                xml.UnknownElement += (sender, args) =>
+                {
+                    throw new InvalidDataException("Unknown element: " + args.Element.Name);
+                };
+
+                using (var reader = document.CreateReader())
+                {
+                    var settings = (UserSettings)xml.Deserialize(reader);
+                    if (settings == null)
+                        throw new InvalidDataException("The file contains no settings.");
+                    return settings;
+                }
             }
             catch (Exception ex)
             {
