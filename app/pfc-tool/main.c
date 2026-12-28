@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "mupdf/fitz.h"
+#include "mupdf/pdf.h"
 
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
@@ -128,6 +129,48 @@ static int parse_number(const char *s, double *out)
 
 	*out = value;
 	return 1;
+}
+
+/* Whether a PDF page has lost its record or some of its content. mupdf carries on
+ * past both and yields a page that is blank or incomplete, so the file succeeds.
+ *
+ * The page is inspected directly because mupdf's warnings cannot be used: they do
+ * not say which page is affected, none is printed for lost content unless the page
+ * is run, and one is printed for a page whose only fault is its /Type.
+ *
+ * A page with no /Contents is blank on purpose, not damaged. */
+static int page_is_damaged(fz_context *ctx, fz_page *fzpage)
+{
+	pdf_page *page = pdf_page_from_fz_page(ctx, fzpage);
+	int damaged = 0;
+
+	if (page == NULL)
+		return 0; /* Not a PDF. */
+
+	fz_var(damaged);
+
+	fz_try(ctx)
+	{
+		pdf_obj *contents = pdf_dict_get(ctx, page->obj, PDF_NAME(Contents));
+
+		if (pdf_is_array(ctx, contents))
+		{
+			int i, n = pdf_array_len(ctx, contents);
+			for (i = 0; i < n && !damaged; i++)
+				damaged = !pdf_is_stream(ctx, pdf_array_get(ctx, contents, i));
+		}
+		else if (contents != NULL)
+			damaged = !pdf_is_stream(ctx, contents);
+		else
+			damaged = !pdf_name_eq(ctx, pdf_dict_get(ctx, page->obj, PDF_NAME(Type)), PDF_NAME(Page));
+	}
+	fz_catch(ctx)
+	{
+		fz_report_error(ctx);
+		damaged = 1;
+	}
+
+	return damaged;
 }
 
 int main(int argc, char **argv)
@@ -275,6 +318,7 @@ int main(int argc, char **argv)
 		fz_rect bounds = fz_empty_rect;
 		float width, height;
 		int is_color = -1;
+		int damaged = 0;
 
 		fz_var(dev);
 		fz_var(page);
@@ -299,7 +343,6 @@ int main(int argc, char **argv)
 		fz_always(ctx)
 		{
 			fz_drop_device(ctx, dev);
-			fz_drop_page(ctx, page);
 		}
 		fz_catch(ctx)
 		{
@@ -310,6 +353,12 @@ int main(int argc, char **argv)
 			is_color = -1;
 		}
 
+		/* After the page has run, so that reading its objects here cannot change
+		 * the size or colour reported for it. */
+		if (page != NULL)
+			damaged = page_is_damaged(ctx, page);
+		fz_drop_page(ctx, page);
+
 		/* Only report a size that was actually measured. fz_empty_rect is an
 		 * inverted sentinel (x0 = FZ_MAX_INF_RECT, x1 = FZ_MIN_INF_RECT), so a
 		 * page that never loaded would otherwise print a width of about -2^32 --
@@ -319,11 +368,16 @@ int main(int argc, char **argv)
 		width = bounds.x1 - bounds.x0;
 		height = bounds.y1 - bounds.y0;
 		if (!(width > 0) || !(height > 0))
+		{
 			width = height = 0;
+			damaged = 1;
+		}
 		else
 			measured++;
 
 		fprintf(stdout, "Page=%i Size=%f,%f Color=%i\n", (i + 1), width, height, is_color);
+		if (damaged)
+			fprintf(stdout, "Damaged=%i\n", (i + 1));
 		fflush(stdout);
 	}
 

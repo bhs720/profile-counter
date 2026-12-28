@@ -33,12 +33,6 @@ namespace TIFPDFCounter
         public int PageCount { get; private set; }
         public int BookmarkCount { get; private set; }
 
-        /// <summary>
-        /// The pages were counted, but MuPDF reported damage that can leave some of them
-        /// blank or incomplete. See <see cref="PfcToolProtocol.IsDamageMessage"/>.
-        /// </summary>
-        public bool MayBeDamaged { get; internal set; }
-
         public void AddPage(int pageNumber, decimal width, decimal height, ColorMode cm)
         {
             AddPage(new TPCFilePage(this, pageNumber, width, height, cm));

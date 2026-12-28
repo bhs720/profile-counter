@@ -32,6 +32,19 @@ namespace TIFPDFCounter.Tests
             Assert.Equal(expected, Utility.DescribeBatchFailures(failed, total));
         }
 
+        [Theory]
+        [InlineData("Page 2", 2)]
+        [InlineData("Pages 2 and 3", 2, 3)]
+        [InlineData("Pages 2, 4 and 5", 2, 4, 5)]
+        [InlineData("Pages 4-6", 4, 5, 6)]
+        [InlineData("Pages 2, 4-6 and 9", 2, 4, 5, 6, 9)]
+        [InlineData("Pages 1, 3, 5, 7, 9, 11, 13 and 15", 1, 3, 5, 7, 9, 11, 13, 15)]
+        [InlineData("Pages 1, 3, 5, 7, 9, 11, 13, 15 and 3 more", 1, 3, 5, 7, 9, 11, 13, 15, 17, 18, 19)]
+        public void DescribePages_JoinsRunsAndCutsLongLists(string expected, params int[] pages)
+        {
+            Assert.Equal(expected, Utility.DescribePages(pages));
+        }
+
         [Fact]
         public void TryGetFileLength_ReturnsTrueAndLengthForAnExistingFile()
         {

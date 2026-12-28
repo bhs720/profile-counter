@@ -13,7 +13,10 @@ namespace TIFPDFCounter
     ///
     /// PageCount=&lt;n&gt; BookmarkCount=&lt;n&gt;
     /// Page=&lt;pageNum&gt; Size=&lt;widthPt&gt;,&lt;heightPt&gt; Color=&lt;-1|0|1|2&gt;
+    /// Damaged=&lt;pageNum&gt;
     /// </code>
+    /// A Damaged line follows the Page line of a page that has lost its record or some
+    /// of its content. The page is still counted. Undamaged pages have no such line.
     /// </summary>
     public static class PfcToolProtocol
     {
@@ -28,6 +31,9 @@ namespace TIFPDFCounter
         /// </summary>
         private static readonly Regex PagePattern =
             new Regex(@"^Page=(\d+) Size=([\d\.]+),([\d\.]+) Color=(-?\d+)$", RegexOptions.Compiled);
+
+        private static readonly Regex DamagedPattern =
+            new Regex(@"^Damaged=(\d+)$", RegexOptions.Compiled);
 
         /// <summary>
         /// A page count above this is treated as a protocol violation rather than a
@@ -108,26 +114,12 @@ namespace TIFPDFCounter
                 return PfcToolLine.Page(pageNumber, widthPt / 72m, heightPt / 72m, ToColorMode(color));
             }
 
-            return PfcToolLine.Unrecognized();
-        }
+            var damaged = DamagedPattern.Match(line);
+            int damagedPageNumber;
+            if (damaged.Success && TryParseInt32(damaged.Groups[1].Value, out damagedPageNumber))
+                return PfcToolLine.Damaged(damagedPageNumber);
 
-        /// <summary>
-        /// Recognises a line of stderr meaning that part of a PDF is lost: a page the
-        /// file lists has no usable page record, or a page's content is missing. MuPDF
-        /// carries on past both, so the file succeeds and reports its full page count,
-        /// with blank pages where the damage is.
-        /// <para>
-        /// Kept narrow on purpose, because a warning that is often wrong gets ignored.
-        /// Over 1,358 distinct PDFs these two messages picked out five files, all really
-        /// damaged. "repairing PDF document" also picked out eight whose pages were all
-        /// intact, and "read error; treating as end of file" is printed for a valid
-        /// old-style JPEG TIFF while finding no PDF that these two miss.
-        /// </para>
-        /// </summary>
-        public static bool IsDamageMessage(string line)
-        {
-            return line.Contains("non-page object in page tree")
-                || line.Contains("content stream is not a stream");
+            return PfcToolLine.Unrecognized();
         }
 
         private static bool TryParseInt32(string value, out int result)
