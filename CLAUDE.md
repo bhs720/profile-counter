@@ -109,7 +109,7 @@ with no `/Contents` is blank on purpose and is not damaged. Content that exists 
 be decoded is not detected.
 
 It is a separate line, rather than a field on `Page=`, so that the `pfc-regression` scripts
-keep comparing every page. They report `NEW_MALFORMED_STDOUT` for a file with damaged pages.
+keep comparing every page. They list damaged pages separately.
 
 stderr carries MuPDF's own messages, and the reason for each damaged page. A line about one page
 starts `Page <pageNum>: `. MuPDF's page tree warnings are deliberately left without it, because
