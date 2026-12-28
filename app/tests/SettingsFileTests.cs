@@ -1,5 +1,10 @@
 using System;
+using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
+using System.Threading;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using Xunit;
 
 namespace TIFPDFCounter.Tests
@@ -14,6 +19,11 @@ namespace TIFPDFCounter.Tests
         public class Sample
         {
             public string Name { get; set; }
+            public bool OnByDefault { get; set; } = true;
+            public decimal Number { get; set; }
+
+            [JsonExtensionData]
+            private IDictionary<string, JToken> Unknown { get; set; }
         }
 
         private readonly string directory;
@@ -23,7 +33,7 @@ namespace TIFPDFCounter.Tests
         {
             directory = Path.Combine(Path.GetTempPath(), "pfc-settings-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(directory);
-            path = Path.Combine(directory, "UserSettings.xml");
+            path = Path.Combine(directory, "UserSettings.json");
         }
 
         public void Dispose()
@@ -57,10 +67,10 @@ namespace TIFPDFCounter.Tests
 
         [Theory]
         [InlineData("")]
-        [InlineData("<Sample><Name>mi")]
-        [InlineData("<Sample><Name>mine</Name><AddedLater>1</AddedLater></Sample>")]
-        [InlineData("<Sample added=\"1\"><Name>mine</Name></Sample>")]
-        [InlineData("<Sample xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:nil=\"true\" />")]
+        [InlineData("null")]
+        [InlineData("[]")]
+        [InlineData("{\"Name\":\"mi")]
+        [InlineData("{\"OnByDefault\":\"maybe\"}")]
         public void AnUnreadableFileIsBackedUpBeforeItCanBeOverwritten(string contents)
         {
             File.WriteAllText(path, contents);
@@ -74,6 +84,49 @@ namespace TIFPDFCounter.Tests
 
             Assert.Equal(contents, File.ReadAllText(file.BackupPath));
             Assert.Equal("defaults", new SettingsFile<Sample>(path).Load().Name);
+        }
+
+        [Fact]
+        public void SettingsFromANewerVersionAreKept()
+        {
+            File.WriteAllText(path, "{\"Name\":\"mine\",\"Later\":{\"When\":\"2026-01-02T03:04:05Z\",\"Size\":1.10}}");
+            var file = new SettingsFile<Sample>(path);
+
+            var settings = file.Load();
+            Assert.False(file.Unreadable);
+            settings.Name = "changed";
+            file.Save(settings);
+
+            string saved = File.ReadAllText(path);
+            Assert.Contains("\"changed\"", saved);
+            Assert.Contains("\"2026-01-02T03:04:05Z\"", saved);
+            Assert.Contains("1.10", saved);
+        }
+
+        [Fact]
+        public void ASettingMissingFromTheFileKeepsItsDefault()
+        {
+            File.WriteAllText(path, "{\"Name\":\"mine\"}");
+
+            Assert.True(new SettingsFile<Sample>(path).Load().OnByDefault);
+        }
+
+        [Fact]
+        public void NumbersDoNotDependOnTheCulture()
+        {
+            var original = Thread.CurrentThread.CurrentCulture;
+            try
+            {
+                Thread.CurrentThread.CurrentCulture = new CultureInfo("de-DE");
+                new SettingsFile<Sample>(path).Save(new Sample { Number = 1.5m });
+
+                Assert.Contains("1.5", File.ReadAllText(path));
+                Assert.Equal(1.5m, new SettingsFile<Sample>(path).Load().Number);
+            }
+            finally
+            {
+                Thread.CurrentThread.CurrentCulture = original;
+            }
         }
 
         [Fact]

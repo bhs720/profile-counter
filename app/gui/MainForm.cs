@@ -406,7 +406,7 @@ namespace TIFPDFCounter
 
         void MainFormFormClosing(object sender, FormClosingEventArgs e)
         {
-            Settings.Current.WindowState = WindowState;
+            Settings.Current.WindowState = (SavedWindowState)WindowState;
             if (WindowState == FormWindowState.Normal)
             {
                 Settings.Current.WindowSize = Size;
@@ -427,7 +427,7 @@ namespace TIFPDFCounter
                 .Select(s => s.WorkingArea)
                 .ToList());
 
-            WindowState = Settings.Current.WindowState;
+            WindowState = (FormWindowState)Settings.Current.WindowState;
             if (WindowState == FormWindowState.Minimized)
                 WindowState = FormWindowState.Normal;
 

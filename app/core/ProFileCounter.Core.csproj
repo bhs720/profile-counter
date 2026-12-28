@@ -49,6 +49,8 @@
     <!-- Supplies the net48 reference assemblies from NuGet, so the managed build does
          not require a Visual Studio targeting pack to be installed. -->
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <!-- Keep this the same version as the GUI's. The installer already ships it. -->
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
   </ItemGroup>
 
 </Project>

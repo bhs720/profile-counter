@@ -74,8 +74,7 @@ What happens when the program starts:
   Its window state becomes an enum with the same names as the Windows Forms one.
 - Enums are saved as names rather than numbers, so that the file can be read by a person.
 
-## Open
+## Release
 
-Whether this is released as a replacement 3.4 or as 3.4.1. 3.4.1 is recommended: anyone who
-has the published 3.4 would not be offered a replacement with the same number. The choice
-affects only the release steps, which the plan leaves out.
+This is released as a replacement 3.4. Anyone who already has the 3.4 published on
+2026-12-28 is not offered the replacement, because the version numbers match.
