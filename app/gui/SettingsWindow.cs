@@ -22,6 +22,7 @@ namespace TIFPDFCounter
             groupBox1.Enabled = chkColorAnalysis.Checked;
             chkDuplicateFiles.Checked = Settings.Current.CheckForDuplicateFiles;
             chkImagePixels.Checked = Settings.Current.CheckImagePixels;
+            chkWarnings.Checked = Settings.Current.ShowWarnings;
             chkUpdates.Checked = Settings.Current.CheckForProgramUpdates;
         }
 
@@ -47,6 +48,7 @@ namespace TIFPDFCounter
                 Settings.Current.CheckImagePixels = chkImagePixels.Checked;
                 Settings.Current.CheckForDuplicateFiles = chkDuplicateFiles.Checked;
                 Settings.Current.PerformColorAnalysis = chkColorAnalysis.Checked;
+                Settings.Current.ShowWarnings = chkWarnings.Checked;
                 Settings.Current.CheckForProgramUpdates = chkUpdates.Checked;
                 Settings.Save();
             }
