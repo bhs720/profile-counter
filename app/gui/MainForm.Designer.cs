@@ -78,7 +78,7 @@
             this.dgvFilePages.ShowCellErrors = false;
             this.dgvFilePages.ShowEditingIcon = false;
             this.dgvFilePages.ShowRowErrors = false;
-            this.dgvFilePages.Size = new System.Drawing.Size(336, 205);
+            this.dgvFilePages.Size = new System.Drawing.Size(396, 205);
             this.dgvFilePages.TabIndex = 0;
             this.dgvFilePages.CellFormatting += new System.Windows.Forms.DataGridViewCellFormattingEventHandler(this.dgvFilePages_CellFormatting);
             this.dgvFilePages.CellToolTipTextNeeded += new System.Windows.Forms.DataGridViewCellToolTipTextNeededEventHandler(this.dgvFilePages_CellToolTipTextNeeded);
@@ -107,7 +107,7 @@
             this.dgvCounters.ShowCellErrors = false;
             this.dgvCounters.ShowEditingIcon = false;
             this.dgvCounters.ShowRowErrors = false;
-            this.dgvCounters.Size = new System.Drawing.Size(218, 205);
+            this.dgvCounters.Size = new System.Drawing.Size(258, 205);
             this.dgvCounters.TabIndex = 11;
             this.dgvCounters.MouseDown += new System.Windows.Forms.MouseEventHandler(this.DgvCountersMouseDown);
             // 
@@ -151,8 +151,8 @@
             // splitContainer1.Panel2
             // 
             this.splitContainer1.Panel2.Controls.Add(this.dgvCounters);
-            this.splitContainer1.Size = new System.Drawing.Size(558, 205);
-            this.splitContainer1.SplitterDistance = 336;
+            this.splitContainer1.Size = new System.Drawing.Size(658, 205);
+            this.splitContainer1.SplitterDistance = 396;
             this.splitContainer1.TabIndex = 12;
             // 
             // ctxPages
@@ -173,7 +173,7 @@
             // btnManage
             // 
             this.btnManage.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
-            this.btnManage.Location = new System.Drawing.Point(425, 219);
+            this.btnManage.Location = new System.Drawing.Point(525, 219);
             this.btnManage.Name = "btnManage";
             this.btnManage.Size = new System.Drawing.Size(141, 23);
             this.btnManage.TabIndex = 13;
@@ -208,7 +208,7 @@
             this.lblUpdate});
             this.statusStrip1.Location = new System.Drawing.Point(1, 247);
             this.statusStrip1.Name = "statusStrip1";
-            this.statusStrip1.Size = new System.Drawing.Size(572, 24);
+            this.statusStrip1.Size = new System.Drawing.Size(672, 24);
             this.statusStrip1.SizingGrip = false;
             this.statusStrip1.TabIndex = 21;
             this.statusStrip1.Text = "statusStrip1";
@@ -267,7 +267,7 @@
             // btnSettings
             // 
             this.btnSettings.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
-            this.btnSettings.Location = new System.Drawing.Point(344, 219);
+            this.btnSettings.Location = new System.Drawing.Point(444, 219);
             this.btnSettings.Name = "btnSettings";
             this.btnSettings.Size = new System.Drawing.Size(75, 23);
             this.btnSettings.TabIndex = 22;
@@ -280,7 +280,7 @@
             this.AllowDrop = true;
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(574, 272);
+            this.ClientSize = new System.Drawing.Size(674, 272);
             this.Controls.Add(this.btnSettings);
             this.Controls.Add(this.btnClearList);
             this.Controls.Add(this.btnManage);
