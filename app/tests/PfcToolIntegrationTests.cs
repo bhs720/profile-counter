@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Text;
 using System.Threading;
 using Xunit;
 using Xunit.Abstractions;
@@ -92,6 +94,67 @@ namespace TIFPDFCounter.Tests
 
             Assert.True(analyzer.Failed);
             Assert.NotEqual(string.Empty, analyzer.Errors.ToString().Trim());
+        }
+
+        /// <summary>
+        /// Writes a two-page PDF with a correct xref, so that any message from the
+        /// analyzer is about the second page and not about the file needing repair.
+        /// </summary>
+        private static string WritePdf(string secondPage)
+        {
+            string[] objects =
+            {
+                "<</Type/Catalog/Pages 2 0 R>>",
+                "<</Type/Pages/Count 2/Kids[3 0 R 4 0 R]>>",
+                "<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]>>",
+                secondPage,
+                "<</NotAStream true>>"
+            };
+
+            var pdf = new StringBuilder("%PDF-1.4\n");
+            var offsets = new List<int>();
+            for (int i = 0; i < objects.Length; i++)
+            {
+                offsets.Add(pdf.Length);
+                pdf.Append(i + 1).Append(" 0 obj\n").Append(objects[i]).Append("\nendobj\n");
+            }
+
+            int xref = pdf.Length;
+            pdf.Append("xref\n0 6\n0000000000 65535 f \n");
+            foreach (int offset in offsets)
+                pdf.Append(offset.ToString("D10")).Append(" 00000 n \n");
+            pdf.Append("trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n").Append(xref).Append("\n%%EOF\n");
+
+            string path = Path.Combine(Path.GetTempPath(), "pfc-test-" + Guid.NewGuid().ToString("N") + ".pdf");
+            File.WriteAllText(path, pdf.ToString(), Encoding.ASCII);
+            return path;
+        }
+
+        /// <summary>
+        /// The damage warning depends on the exact wording of two MuPDF messages. If a
+        /// mupdf upgrade rewords one, the warning would silently stop appearing; this is
+        /// what notices.
+        /// </summary>
+        [PfcToolTheory]
+        [InlineData("<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]>>", false)]
+        [InlineData("<</Tqpe/Page/Parent 2 0 R>>", true)]
+        [InlineData("<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents 5 0 R>>", true)]
+        public void ALostPageOrLostContentIsReportedAsDamage(string secondPage, bool damaged)
+        {
+            string path = WritePdf(secondPage);
+            try
+            {
+                var analyzer = Analyze(path);
+                output.WriteLine(analyzer.Errors.ToString());
+
+                Assert.False(analyzer.Failed, analyzer.Errors.ToString());
+                Assert.Equal(2, analyzer.Result.PageCount);
+                Assert.Equal(damaged, analyzer.Result.MayBeDamaged);
+            }
+            finally
+            {
+                File.Delete(path);
+            }
         }
 
         [PfcToolFact]

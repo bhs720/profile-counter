@@ -178,6 +178,29 @@ namespace TIFPDFCounter.Tests
             });
         }
 
+        [Theory]
+        [InlineData("format error: non-page object in page tree")]
+        [InlineData("warning: non-page object in page tree ()")]
+        [InlineData("warning: content stream is not a stream (47 0 R)")]
+        public void IsDamageMessage_RecognisesLostPagesAndLostContent(string line)
+        {
+            Assert.True(PfcToolProtocol.IsDamageMessage(line));
+        }
+
+        // Every one of these came from a file whose pages are all intact.
+        [Theory]
+        [InlineData("")]
+        [InlineData("warning: repairing PDF document")]
+        [InlineData("warning: trying to repair broken xref")]
+        [InlineData("warning: dropping unclosed PDF processor")]
+        [InlineData("warning: PDF stream Length incorrect")]
+        [InlineData("format error: cycle in page tree")]
+        [InlineData("warning: read error; treating as end of file")]
+        public void IsDamageMessage_IgnoresMessagesThatIntactFilesProduce(string line)
+        {
+            Assert.False(PfcToolProtocol.IsDamageMessage(line));
+        }
+
         [Fact]
         public void FormatArguments_EmitsMinusOneWhenColourAnalysisIsOff()
         {

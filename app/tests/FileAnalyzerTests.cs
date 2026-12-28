@@ -80,6 +80,46 @@ namespace TIFPDFCounter.Tests
         }
 
         [Fact]
+        public void ADamageMessageMarksTheResultWithoutFailingTheFile()
+        {
+            var h = new Harness();
+            h.GoAndReportOnePage();
+            h.Process.EmitStderr("warning: repairing PDF document");
+            h.Process.EmitStderr("warning: non-page object in page tree ()");
+            h.Process.EmitStderr("warning: ... repeated 5 times...");
+            h.Process.Finish(0, "stdout", "stderr", "exit");
+
+            Assert.False(h.Analyzer.Failed);
+            Assert.True(h.Analyzer.Result.MayBeDamaged);
+        }
+
+        [Fact]
+        public void ADamageMessageBeforeTheHeaderStillMarksTheResult()
+        {
+            // stderr and stdout are read independently, and MuPDF reports a broken page
+            // tree while opening the file, so this can arrive before Result exists.
+            var h = new Harness();
+            h.Analyzer.Go();
+            h.Process.EmitStderr("format error: non-page object in page tree");
+            h.Process.EmitStdout("PageCount=1 BookmarkCount=0");
+            h.Process.EmitStdout("Page=1 Size=612.0,792.0 Color=0");
+            h.Process.Finish(0, "exit", "stderr", "stdout");
+
+            Assert.True(h.Analyzer.Result.MayBeDamaged);
+        }
+
+        [Fact]
+        public void ARepairAloneDoesNotMarkTheResult()
+        {
+            var h = new Harness();
+            h.GoAndReportOnePage();
+            h.Process.EmitStderr("warning: repairing PDF document");
+            h.Process.Finish(0, "stdout", "stderr", "exit");
+
+            Assert.False(h.Analyzer.Result.MayBeDamaged);
+        }
+
+        [Fact]
         public void ANonZeroExitCodeFailsTheFile()
         {
             var h = new Harness();
