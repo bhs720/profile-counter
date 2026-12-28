@@ -94,17 +94,28 @@ stdout (unbuffered, flushed per line so the C# side can stream progress):
 ```
 PageCount=<n> BookmarkCount=<n>
 Page=<pageNum> Size=<widthPt>,<heightPt> Color=<-1|0|1|2>
+Damaged=<pageNum>
 Page=<pageNum> Size=<widthPt>,<heightPt> Color=<-1|0|1|2>
 ...
 ```
 `Size` is in PDF points; `FileAnalyzer` converts to inches (÷72) before building a `TPCFilePage`. `Color` is `-1` (unknown/analysis skipped or failed), `0` (BW), `1` or `2` (color) — mapped to the `ColorMode` enum. A non-zero exit code, a missing/garbled line, a page count of zero, or a page count that doesn't match the number of `Page=` lines received are all treated as failures (`FileAnalyzer.Fail`).
 
-stderr carries MuPDF's own warnings and is otherwise only shown when a file fails. The
-exception is `PfcToolProtocol.IsDamageMessage`: two messages mean a PDF has lost pages or
-page content even though it succeeds with a full page count. `FileAnalyzer` then sets
-`TPCFile.MayBeDamaged`, and `MainForm` marks the file. The match is on MuPDF's exact
-wording, so an integration test checks it against the real tool. Do not add "repairing PDF
-document": most files that trigger it are intact.
+A `Damaged=<pageNum>` line follows the `Page=` line of any page that has lost its record or
+some of its content, or that could not be measured. The page is still counted and the file
+still succeeds; `MainForm` marks the page. `page_damage()` in `main.c`
+inspects the page objects rather than relying on MuPDF's warnings, which do not say which
+page is affected and are not printed for lost content when colour analysis is off. A page
+with no `/Contents` is blank on purpose and is not damaged. Content that exists but cannot
+be decoded is not detected.
+
+It is a separate line, rather than a field on `Page=`, so that the `pfc-regression` scripts
+keep comparing every page. They report `NEW_MALFORMED_STDOUT` for a file with damaged pages.
+
+stderr carries MuPDF's own messages, and the reason for each damaged page. A line about one page
+starts `Page <pageNum>: `. MuPDF's page tree warnings are deliberately left without it, because
+they are printed while looking for a different page. The text is shown when a file fails, and in
+the tooltips of a damaged page and its file. Many intact files print messages too, so they never
+mark a file.
 
 ## Processing pipeline (C# side)
 

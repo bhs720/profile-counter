@@ -34,10 +34,10 @@ namespace TIFPDFCounter
         public int BookmarkCount { get; private set; }
 
         /// <summary>
-        /// The pages were counted, but MuPDF reported damage that can leave some of them
-        /// blank or incomplete. See <see cref="PfcToolProtocol.IsDamageMessage"/>.
+        /// What MuPDF said about the file and its pages, shortened for display. Many intact files have
+        /// messages too, so this is detail for a known problem and not a sign of one.
         /// </summary>
-        public bool MayBeDamaged { get; internal set; }
+        public string Messages { get; internal set; } = "";
 
         public void AddPage(int pageNumber, decimal width, decimal height, ColorMode cm)
         {

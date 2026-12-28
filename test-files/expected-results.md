@@ -62,9 +62,9 @@ Dropping all 72 files on the app at once should report:
 | Files analysed | 46 |
 | Files failed | 26 |
 | Pages counted | 130 |
-| Colour pages | 79 |
-| Black-and-white pages | 51 |
-| Warnings | 3 |
+| Colour pages | 78 |
+| Black-and-white pages | 52 |
+| Warnings (damaged pages) | 5 |
 
 The libtiff half alone accounts for 40 analysed, 26 failed, 42 pages (22 colour, 20 BW).
 Every libtiff failure is one of the four known causes in [Known failures](#known-failures).
@@ -90,14 +90,15 @@ different size, and they land in the ANSI-A bucket alongside the 612x792pt pages
 ## damaged/
 
 Small PDFs written from scratch, not taken from real documents. Each has lost a page
-record or a page's content, so it succeeds with its full page count but should be marked
-in the app. All pages are 612x792pt (8.5x11in) and there are no bookmarks.
+record or a page's content, so it succeeds with its full page count but reports a
+`Damaged=` line for each page listed here, with or without colour analysis. All pages are
+612x792pt (8.5x11in) and there are no bookmarks.
 
 | File | Pages | Damaged pages | Colour split |
 | --- | --- | --- | --- |
-| `lost page.pdf` | 4 | 3 (no usable page record) | 2 `Color=2`, 2 BW |
+| `lost page.pdf` | 4 | 3 (no page record) | 2 `Color=2`, 2 BW |
 | `lost page content.pdf` | 3 | 2 (content missing) | 3 BW |
-| `several damaged pages.pdf` | 6 | 2 (no usable page record), 4 and 5 (content missing) | 2 `Color=2`, 4 BW |
+| `several damaged pages.pdf` | 6 | 2 (no page record), 4 and 5 (content missing) | 1 `Color=2`, 5 BW |
 
 ## libtiff/
 

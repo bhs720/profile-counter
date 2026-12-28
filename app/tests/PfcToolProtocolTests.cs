@@ -178,27 +178,23 @@ namespace TIFPDFCounter.Tests
             });
         }
 
-        [Theory]
-        [InlineData("format error: non-page object in page tree")]
-        [InlineData("warning: non-page object in page tree ()")]
-        [InlineData("warning: content stream is not a stream (47 0 R)")]
-        public void IsDamageMessage_RecognisesLostPagesAndLostContent(string line)
+        [Fact]
+        public void Parse_ReadsADamagedLine()
         {
-            Assert.True(PfcToolProtocol.IsDamageMessage(line));
+            var line = PfcToolProtocol.Parse("Damaged=12");
+
+            Assert.Equal(PfcToolLineKind.Damaged, line.Kind);
+            Assert.Equal(12, line.PageNumber);
         }
 
-        // Every one of these came from a file whose pages are all intact.
         [Theory]
-        [InlineData("")]
-        [InlineData("warning: repairing PDF document")]
-        [InlineData("warning: trying to repair broken xref")]
-        [InlineData("warning: dropping unclosed PDF processor")]
-        [InlineData("warning: PDF stream Length incorrect")]
-        [InlineData("format error: cycle in page tree")]
-        [InlineData("warning: read error; treating as end of file")]
-        public void IsDamageMessage_IgnoresMessagesThatIntactFilesProduce(string line)
+        [InlineData("Damaged=")]
+        [InlineData("Damaged=-1")]
+        [InlineData("Damaged=1 ")]
+        [InlineData("Damaged=99999999999")]
+        public void Parse_RejectsAGarbledDamagedLine(string line)
         {
-            Assert.False(PfcToolProtocol.IsDamageMessage(line));
+            Assert.Equal(PfcToolLineKind.Unrecognized, PfcToolProtocol.Parse(line).Kind);
         }
 
         [Fact]

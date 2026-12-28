@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using Xunit;
 using Xunit.Abstractions;
@@ -27,12 +29,12 @@ namespace TIFPDFCounter.Tests
             this.output = output;
         }
 
-        private static AnalysisOptions Options()
+        private static AnalysisOptions Options(bool colorAnalysis = true)
         {
             return new AnalysisOptions
             {
                 ToolPath = RepoLayout.PfcToolPath,
-                PerformColorAnalysis = true,
+                PerformColorAnalysis = colorAnalysis,
                 ColorThreshold = 0.25m,
                 CheckImagePixels = true
             };
@@ -42,9 +44,9 @@ namespace TIFPDFCounter.Tests
         /// Runs one file to completion. FileAnalyzer has no timeout by design; a test
         /// host needs one so that a hang is a failing test rather than a hung suite.
         /// </summary>
-        private static FileAnalyzer Analyze(string path)
+        private static FileAnalyzer Analyze(string path, bool colorAnalysis = true)
         {
-            var analyzer = new FileAnalyzer(path, Options(), new PfcToolProcessFactory());
+            var analyzer = new FileAnalyzer(path, Options(colorAnalysis), new PfcToolProcessFactory());
             using (var done = new ManualResetEventSlim(false))
             {
                 analyzer.AnalysisComplete += a => done.Set();
@@ -108,7 +110,9 @@ namespace TIFPDFCounter.Tests
                 "<</Type/Pages/Count 2/Kids[3 0 R 4 0 R]>>",
                 "<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]>>",
                 secondPage,
-                "<</NotAStream true>>"
+                "<</NotAStream true>>",
+                "<</Length 0>>\nstream\n\nendstream",
+                "null"
             };
 
             var pdf = new StringBuilder("%PDF-1.4\n");
@@ -120,10 +124,10 @@ namespace TIFPDFCounter.Tests
             }
 
             int xref = pdf.Length;
-            pdf.Append("xref\n0 6\n0000000000 65535 f \n");
+            pdf.Append("xref\n0 8\n0000000000 65535 f \n");
             foreach (int offset in offsets)
                 pdf.Append(offset.ToString("D10")).Append(" 00000 n \n");
-            pdf.Append("trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n").Append(xref).Append("\n%%EOF\n");
+            pdf.Append("trailer\n<</Size 8/Root 1 0 R>>\nstartxref\n").Append(xref).Append("\n%%EOF\n");
 
             string path = Path.Combine(Path.GetTempPath(), "pfc-test-" + Guid.NewGuid().ToString("N") + ".pdf");
             File.WriteAllText(path, pdf.ToString(), Encoding.ASCII);
@@ -131,25 +135,40 @@ namespace TIFPDFCounter.Tests
         }
 
         /// <summary>
-        /// The damage warning depends on the exact wording of two MuPDF messages. If a
-        /// mupdf upgrade rewords one, the warning would silently stop appearing; this is
-        /// what notices.
+        /// Object 5 is not a stream, 6 is an empty one, 7 is null and 99 does not exist.
+        /// A page with no content is blank on purpose, and a page whose only fault is its
+        /// type still shows its content, so neither is damaged. Color analysis must make
+        /// no difference, because without it the page's content is never read.
         /// </summary>
         [PfcToolTheory]
         [InlineData("<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]>>", false)]
+        [InlineData("<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents[]>>", false)]
+        [InlineData("<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents 6 0 R>>", false)]
+        [InlineData("<</Parent 2 0 R/MediaBox[0 0 612 792]/Contents 6 0 R>>", false)]
+        [InlineData("<</Tqpe/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents 6 0 R>>", false)]
         [InlineData("<</Tqpe/Page/Parent 2 0 R>>", true)]
+        [InlineData("null", true)]
+        [InlineData("42", true)]
         [InlineData("<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents 5 0 R>>", true)]
+        [InlineData("<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents 7 0 R>>", true)]
+        [InlineData("<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents 99 0 R>>", true)]
+        [InlineData("<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents[6 0 R 5 0 R]>>", true)]
         public void ALostPageOrLostContentIsReportedAsDamage(string secondPage, bool damaged)
         {
             string path = WritePdf(secondPage);
             try
             {
-                var analyzer = Analyze(path);
-                output.WriteLine(analyzer.Errors.ToString());
+                foreach (bool colorAnalysis in new[] { true, false })
+                {
+                    var analyzer = Analyze(path, colorAnalysis);
+                    output.WriteLine(analyzer.Errors.ToString());
 
-                Assert.False(analyzer.Failed, analyzer.Errors.ToString());
-                Assert.Equal(2, analyzer.Result.PageCount);
-                Assert.Equal(damaged, analyzer.Result.MayBeDamaged);
+                    Assert.False(analyzer.Failed, analyzer.Errors.ToString());
+                    Assert.Equal(new[] { false, damaged }, analyzer.Result.Pages.Select(p => p.Damaged));
+
+                    // The reason is given even when MuPDF printed nothing.
+                    Assert.Equal(damaged, Regex.IsMatch(analyzer.Result.Pages[1].Messages, "page (record|content) is missing"));
+                }
             }
             finally
             {

@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using System.Text;
 using System.Threading;
 
@@ -153,12 +155,6 @@ namespace TIFPDFCounter
         /// </summary>
         private readonly object errorsLock = new object();
 
-        /// <summary>
-        /// Set from the stderr reader, which can run before stdout has produced a
-        /// <see cref="Result"/> to mark, so it is only applied on completion.
-        /// </summary>
-        private volatile bool damageReported;
-
         public delegate void ProgressChangedEventHandler(FileAnalyzer instance, int completed, int total);
         public delegate void AnalysisCompleteEventHandler(FileAnalyzer instance);
         public event ProgressChangedEventHandler ProgressChanged = delegate { /* empty in case of no subscribers */ };
@@ -294,9 +290,6 @@ namespace TIFPDFCounter
         {
             if (line.Length > 0)
                 AppendError(line);
-
-            if (PfcToolProtocol.IsDamageMessage(line))
-                damageReported = true;
         }
 
         private void OnOutputEnded()
@@ -397,7 +390,31 @@ namespace TIFPDFCounter
             }
 
             if (Result != null)
-                Result.MayBeDamaged = damageReported;
+                AttachMessages();
+        }
+
+        private void AttachMessages()
+        {
+            string[] lines;
+            lock (errorsLock)
+                lines = Errors.ToString().Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+
+            var fileMessages = new List<string>();
+            var pageMessages = Result.Pages.Where(p => p.Damaged)
+                .GroupBy(p => p.PageNumber)
+                .ToDictionary(g => g.Key, g => new List<string>());
+            foreach (string line in lines)
+            {
+                string message;
+                List<string> forPage;
+                if (pageMessages.TryGetValue(PfcToolProtocol.SplitMessage(line, out message), out forPage))
+                    forPage.Add(message);
+                fileMessages.Add(message);
+            }
+
+            Result.Messages = Utility.SummarizeMessages(fileMessages);
+            foreach (var page in Result.Pages.Where(p => p.Damaged))
+                page.Messages = Utility.SummarizeMessages(pageMessages[page.PageNumber]);
         }
 
         private void OnOutputLine(string data)
@@ -430,6 +447,17 @@ namespace TIFPDFCounter
                         lastProgress = now;
                         ProgressChanged.Invoke(this, line.PageNumber, Result.PageCount);
                     }
+                    break;
+
+                case PfcToolLineKind.Damaged:
+                    var lastPage = Result == null ? null : Result.Pages.LastOrDefault();
+                    if (lastPage == null || lastPage.PageNumber != line.PageNumber)
+                    {
+                        Fail("Damage was reported for a page other than the last one: " + data);
+                        return;
+                    }
+
+                    lastPage.Damaged = true;
                     break;
 
                 default:
