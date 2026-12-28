@@ -5,3 +5,6 @@ test-files/libtiff/** -text
 
 # Plain-text PDFs whose internal byte offsets would break if line endings changed.
 test-files/damaged/*.pdf -text
+
+# Made-up sample PDFs. Keep them byte-exact too.
+test-files/samples/*.pdf -text
