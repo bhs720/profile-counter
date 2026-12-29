@@ -208,7 +208,7 @@ that directory, and the xunit and testhost assemblies must never land in it.
 
 ## Continuous integration
 
-`.github/workflows/build.yml` runs on every push to `develop` and every PR into it. It
+`.github/workflows/build.yml` runs on every push to `develop` and every PR into `develop` or `master`. It
 builds both solutions, runs the tests, builds the installer, installs it and starts the
 app, then attaches the installer to the run. It does not replace the `pfc-regression` run,
 whose corpus must not be uploaded.
