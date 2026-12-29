@@ -8,12 +8,9 @@ namespace TIFPDFCounter.Tests
     public class PageSizeXmlTests
     {
         /// <summary>
-        /// Settings.Load fails closed: any unknown XML element or attribute is a hard
-        /// error that silently falls back to defaults and throws away the user's
-        /// configured page sizes. Serialization is by type shape rather than by
-        /// assembly, so moving PageSize into ProFileCounter.Core should be inert -- this
-        /// asserts that rather than assuming it, and will also catch a later property
-        /// rename that would quietly discard everyone's settings.
+        /// Page sizes are imported from the UserSettings.xml of earlier versions by these
+        /// element names. Renaming a property would import everyone's custom sizes without
+        /// it, and nothing would report a problem.
         /// </summary>
         [Fact]
         public void PageSize_SerializesToTheExpectedElementNames()

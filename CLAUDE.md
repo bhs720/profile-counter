@@ -242,7 +242,14 @@ download link in `docs/index.html` do not all name the same version. To release:
 
 ## Settings
 
-`Settings.cs` is a static singleton loading/saving `UserSettings` as XML to `%LocalAppData%\ProFile Counter\UserSettings.xml`. The file handling is `SettingsFile<T>` in `app/core`, where the tests can reach it. It fails closed: any error reading an existing file (including unknown XML elements/attributes, which are treated as hard errors) falls back to `DefaultUserSettings`. Because the app saves on every close, that would overwrite the user's file, so it is first copied to `UserSettings.xml.bad` and the user is told; if the copy fails, nothing is saved that session. Having no file at all is a first run and says nothing. `DefaultUserSettings` also defines the hard-coded standard paper sizes (ANSI/ARCH series). `PageSizeManager`/`PageSizeEditor` forms let users edit the page size list at runtime.
+`Settings.cs` is a static singleton over `UserSettingsStore` (`app/core`), which keeps `UserSettings` as JSON in `%LocalAppData%\ProFile Counter\UserSettings.json`. `MainForm` saves on every close.
+
+- **Never write, rename or delete `UserSettings.xml`.** Versions from 3.2.1 to the first 3.4 keep their settings there and reject the whole file if it holds an element they do not know; 3.3 and earlier then overwrite it with defaults, losing custom page sizes. It is imported once, when there is no JSON file, and then left alone so that going back is safe. Changes made after that do not carry over between old and new versions. The import also reads 3.2.0, which called the page size list `PageStore`; the settings of 3.0 and 3.1 have another format, so those users get the defaults and a message.
+- **To add a setting**, add a property with a default to `UserSettings`. `PageSizes` is the exception: a default there would be added to the user's own list, so the store fills it in.
+- Settings the app does not know are kept and written back, so a later version's survive.
+- `SettingsFile<T>` reads and writes the JSON. A file it cannot read is copied to `UserSettings.json.bad` before defaults replace it, and the user is told; if the copy fails, nothing is saved that session. The old XML file is not imported in its place, because its settings may be long out of date. If the XML file cannot be opened, nothing is saved that session either, so that the next start imports it. Having no file at all is a first run and says nothing.
+
+`UserSettings.DefaultPageSizes` holds the standard paper sizes (ANSI/ARCH series). `PageSizeManager`/`PageSizeEditor` forms let users edit the page size list at runtime. `ShowWarnings` only hides the marks for damaged pages; `MainForm` records them either way.
 
 ## Other components
 

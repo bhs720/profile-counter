@@ -198,7 +198,6 @@ namespace TIFPDFCounter
                     {
                         damagedPageRows.Add(dt.Rows.Count, page);
                         damagedPageOrder.Add(dt.Rows.Count);
-                        pageNumber += " \u26a0";
                     }
                     string pageColor = page.ColorMode.ToString();
                     string pageSize = string.Format("{0:F2} \u00d7 {1:F2}", page.Width, page.Height);
@@ -236,6 +235,9 @@ namespace TIFPDFCounter
 
         private void dgvFilePages_CellFormatting(object sender, DataGridViewCellFormattingEventArgs e)
         {
+            if (!Settings.Current.ShowWarnings)
+                return;
+
             // The color marks the page, and the filename is about the whole file.
             if (damagedPageRows.ContainsKey(e.RowIndex) && dgvFilePages.Columns[e.ColumnIndex].Name != "Filename")
             {
@@ -243,11 +245,22 @@ namespace TIFPDFCounter
                 e.CellStyle.ForeColor = Color.Black;
                 e.CellStyle.SelectionBackColor = WarningSelectedColor;
                 e.CellStyle.SelectionForeColor = Color.White;
+
+                // Added here rather than to the data, so that the setting can change
+                // without filling the grid again, which would lose the selection.
+                if (dgvFilePages.Columns[e.ColumnIndex].Name == "Page")
+                {
+                    e.Value += " \u26a0";
+                    e.FormattingApplied = true;
+                }
             }
         }
 
         private void dgvFilePages_CellToolTipTextNeeded(object sender, DataGridViewCellToolTipTextNeededEventArgs e)
         {
+            if (!Settings.Current.ShowWarnings)
+                return;
+
             var warning = WarningAtFilenameCell(e.ColumnIndex, e.RowIndex);
             TPCFilePage damagedPage;
             if (warning != null)
@@ -278,7 +291,7 @@ namespace TIFPDFCounter
             lblDamaged.Text = "\u26a0 Warnings: " + damagedPageOrder.Count;
             lblDamaged.ToolTipText = damagedPageOrder.Count + (damagedPageOrder.Count == 1 ? " page has a warning, in " : " pages have warnings, in ") +
                 warnings.Count + (warnings.Count == 1 ? " file" : " files") + ".\r\nClick to go to the next one.";
-            lblDamaged.Visible = damagedPageOrder.Count > 0;
+            lblDamaged.Visible = Settings.Current.ShowWarnings && damagedPageOrder.Count > 0;
         }
 
         /// <summary>
@@ -406,7 +419,7 @@ namespace TIFPDFCounter
 
         void MainFormFormClosing(object sender, FormClosingEventArgs e)
         {
-            Settings.Current.WindowState = WindowState;
+            Settings.Current.WindowState = (SavedWindowState)WindowState;
             if (WindowState == FormWindowState.Normal)
             {
                 Settings.Current.WindowSize = Size;
@@ -427,7 +440,7 @@ namespace TIFPDFCounter
                 .Select(s => s.WorkingArea)
                 .ToList());
 
-            WindowState = Settings.Current.WindowState;
+            WindowState = (FormWindowState)Settings.Current.WindowState;
             if (WindowState == FormWindowState.Minimized)
                 WindowState = FormWindowState.Normal;
 
@@ -622,7 +635,11 @@ namespace TIFPDFCounter
         {
             using (var settingsWindow = new SettingsWindow())
             {
-                var result = settingsWindow.ShowDialog(this);
+                if (settingsWindow.ShowDialog(this) == DialogResult.OK)
+                {
+                    UpdateDamagedLabel();
+                    dgvFilePages.Invalidate();
+                }
             }
         }
 

@@ -1,19 +1,36 @@
 using System;
 using System.IO;
-using System.Xml.Serialization;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Converters;
 
 namespace TIFPDFCounter
 {
     /// <summary>
-    /// Reads and writes one XML settings file without ever losing the user's copy.
+    /// Reads and writes one JSON settings file without ever losing the user's copy.
     /// <para>
     /// The app saves on every close, so falling back to defaults after a failed read would
     /// overwrite the file that failed. A file that cannot be read is therefore copied aside
     /// first, and if even that fails, <see cref="Save"/> leaves it alone.
     /// </para>
+    /// <para>
+    /// Settings that <typeparamref name="T"/> does not know, such as those of a later
+    /// version, are accepted. They are also written back if it has a
+    /// <see cref="JsonExtensionDataAttribute"/> member.
+    /// </para>
     /// </summary>
     public sealed class SettingsFile<T> where T : class
     {
+        // The parse options keep the settings we do not know exactly as they were written.
+        private static readonly JsonSerializerSettings Format = new JsonSerializerSettings
+        {
+            Formatting = Formatting.Indented,
+            // A null would otherwise reject the whole file for any setting that cannot hold one.
+            NullValueHandling = NullValueHandling.Ignore,
+            DateParseHandling = DateParseHandling.None,
+            FloatParseHandling = FloatParseHandling.Decimal,
+            Converters = { new StringEnumConverter() }
+        };
+
         private readonly string path;
 
         public SettingsFile(string path)
@@ -39,24 +56,16 @@ namespace TIFPDFCounter
 
             try
             {
+                string json;
                 using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
-                {
-                    var xml = new XmlSerializer(typeof(T));
-                    xml.UnknownAttribute += (sender, args) =>
-                    {
-                        throw new InvalidDataException("Unknown attribute: " + args.Attr.Name);
-                    };
-                    xml.UnknownElement += (sender, args) =>
-                    {
-                        throw new InvalidDataException("Unknown element: " + args.Element.Name);
-                    };
+                using (var reader = new StreamReader(stream))
+                    json = reader.ReadToEnd();
 
-                    var settings = xml.Deserialize(stream) as T;
-                    if (settings == null)
-                        throw new InvalidDataException("The file contains no settings.");
+                var settings = JsonConvert.DeserializeObject<T>(json, Format);
+                if (settings == null)
+                    throw new InvalidDataException("The file contains no settings.");
 
-                    return settings;
-                }
+                return settings;
             }
             catch (FileNotFoundException) { return null; }
             catch (DirectoryNotFoundException) { return null; }
@@ -80,11 +89,9 @@ namespace TIFPDFCounter
 
             try
             {
-                using (var stream = new FileStream(path, FileMode.Create))
-                {
-                    var xml = new XmlSerializer(typeof(T));
-                    xml.Serialize(stream, settings);
-                }
+                // Before the file is opened, so that a failure cannot leave it half written.
+                string json = JsonConvert.SerializeObject(settings, Format);
+                File.WriteAllText(path, json);
             }
             catch { }
         }
