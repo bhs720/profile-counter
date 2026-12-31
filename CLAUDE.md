@@ -157,7 +157,8 @@ changes no `using` statement. Only duplicate *type names* would collide.
    caller's stack frame. Events carry a `BatchItem` (index plus filename), which is how
    the GUI maps a result back to a grid row. It also collapses duplicate paths, so no
    file can be counted twice in the totals. It and `DropFilter` both compare paths with
-   `PathIdentity.Comparer`, which also treats a mapped drive as the network path behind it; do not give either its own rule, because the two disagreeing
+   `PathIdentity.NewComparer()`, which also treats a mapped drive as the network path behind
+   it; do not give either its own rule, because the two disagreeing
    is how a file re-dropped in a different letter case came to be counted twice.
 4. `FileAnalyzer` (`app/core`) owns one `pfc-tool.exe` child through the
    `IPfcToolProcess` seam, accumulates a `TPCFile` from the parsed lines, and completes

@@ -63,7 +63,7 @@ namespace TIFPDFCounter
             // drop, so this is a guard rather than the rule -- silent rather than fatal,
             // because throwing here would crash the application over a condition that has
             // never occurred in practice.
-            var seen = new HashSet<string>(PathIdentity.Comparer);
+            var seen = new HashSet<string>(PathIdentity.NewComparer());
             foreach (string filename in filenames)
             {
                 if (!seen.Add(filename))
