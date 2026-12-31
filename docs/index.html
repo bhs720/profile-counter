@@ -37,6 +37,10 @@
 						<li>Fixed analysis sometimes hanging before all files were finished</li>
 						<li>A page that cannot be read no longer stops the rest of its file from being counted</li>
 						<li>Fixed pages being counted twice when a file already in the list was dropped again with its path written differently, such as in different capitalization</li>
+						<li>Fixed files being skipped without a message when their folder path is very long</li>
+						<li>Fixed files being counted more than once when a dropped folder contains a link (junction) to another folder</li>
+						<li>A folder that cannot be opened no longer stops the folders after it from being counted, and the message now names it</li>
+						<li>Fixed an error that kept new results from being shown when a file already in the list had been moved or deleted</li>
 						<li>Files with special or non-English characters in their names can now be analyzed</li>
 						<li>Fixed wrong page sizes and color detection on computers that use a comma as the decimal separator</li>
 						<li>Web pages, e-books, SVG drawings and archives of images are no longer counted &mdash; only PDF and image files are</li>
