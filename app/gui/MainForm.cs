@@ -30,6 +30,7 @@ namespace TIFPDFCounter
         private static readonly Color WarningSelectedColor = Color.FromArgb(184, 92, 0);
 
         List<TPCFile> AcceptedFiles { get; set; }
+        private readonly HashSet<TPCFile> notCompared = new HashSet<TPCFile>();
 
         /// <summary>A file with damaged pages, and the grid row showing its filename.</summary>
         private sealed class DamagedFile
@@ -77,54 +78,34 @@ namespace TIFPDFCounter
             timer1.Start();
         }
 
+        private static string DescribeProblems(IReadOnlyList<FileDiscovery.Problem> problems)
+        {
+            const int maxShown = 8;
+
+            string text = "These could not be opened, so any files in them will not be counted:\n\n" +
+                string.Join("\n\n", problems.Take(maxShown).Select(p => p.Path + "\n" + p.Message));
+            if (problems.Count > maxShown)
+                text += "\n\n(" + (problems.Count - maxShown) + " more)";
+
+            return text + "\n\nChoose Ignore to count everything else, Retry to look again, or Abort to count nothing.";
+        }
+
         private List<string> DiscoverFiles(string[] dropItems)
         {
-            var discoveredFiles = new List<string>();
-            foreach (var dropItem in dropItems)
+            var discovery = FileDiscovery.Discover(dropItems);
+            while (discovery.Problems.Count > 0)
             {
-                while (true)
-                {
-                    try
-                    {
-                        var attr = File.GetAttributes(dropItem);
-                        if ((attr & FileAttributes.Directory) == FileAttributes.Directory)
-                        {
-                            foreach (var file in Directory.EnumerateFiles(dropItem, "*.*", SearchOption.AllDirectories))
-                            {
-                                discoveredFiles.Add(file);
-                            }
-                        }
-                        else
-                        {
-                            discoveredFiles.Add(dropItem);
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        var dr = MessageBox.Show("Failed to discover item: " + dropItem + "\n" + ex.Message, ex.GetType().ToString(), MessageBoxButtons.AbortRetryIgnore);
-                        if (dr == DialogResult.Abort)
-                        {
-                            return discoveredFiles;
-                        }
-                        else if (dr == DialogResult.Retry)
-                        {
-                            continue;
-                        }
-                        else if (dr == DialogResult.Ignore)
-                        {
-                            break;
-                        }
-                        else
-                        {
-                            break;
-                        }
-                    }
-
+                var answer = MessageBox.Show(this, DescribeProblems(discovery.Problems), "Some files are missing",
+                    MessageBoxButtons.AbortRetryIgnore, MessageBoxIcon.Warning);
+                if (answer == DialogResult.Abort)
+                    return new List<string>();
+                if (answer != DialogResult.Retry)
                     break;
-                }
 
+                discovery = FileDiscovery.Discover(dropItems);
             }
 
+            var discoveredFiles = discovery.Files.ToList();
             discoveredFiles.Sort(new NaturalStringComparer());
 
             return discoveredFiles;
@@ -153,11 +134,11 @@ namespace TIFPDFCounter
 
             if (Settings.Current.CheckForDuplicateFiles)
             {
-                var matchingFiles = AcceptedFiles
-                    .GroupBy(x => x.FileSize).Where(x => x.Count() > 1).SelectMany(x => x)
-                    .GroupBy(x => x.MD5Hash).Where(x => x.Count() > 1);
+                List<TPCFile> unreadable;
+                var matchingFiles = DuplicateFiles.Find(AcceptedFiles, out unreadable);
+                ReportNotCompared(unreadable);
 
-                if (matchingFiles.Count() > 0)
+                if (matchingFiles.Count > 0)
                 {
                     using (var reportWindow = new MatchingFilesReportWindow(matchingFiles))
                     {
@@ -168,6 +149,23 @@ namespace TIFPDFCounter
 
             Grid_FilePages_Populate(AcceptedFiles);
             DoPageSizeCount();
+        }
+
+        /// <summary>Mentions each file once, rather than again after every drop.</summary>
+        private void ReportNotCompared(List<TPCFile> unreadable)
+        {
+            const int maxShown = 8;
+
+            var files = unreadable.Where(f => notCompared.Add(f)).ToList();
+            if (files.Count == 0)
+                return;
+
+            string text = "These files were counted, but could not be checked for duplicates. They may have been moved or deleted, or their drive may be disconnected.\n\n" +
+                string.Join("\n", files.Take(maxShown).Select(f => f.Filename));
+            if (files.Count > maxShown)
+                text += "\n(" + (files.Count - maxShown) + " more)";
+
+            MessageBox.Show(this, text, "Duplicate files", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
 
         void Grid_FilePages_Populate(List<TPCFile> files)
@@ -534,6 +532,7 @@ namespace TIFPDFCounter
             Grid_FilePages_Initialize();
             dgvCounters.Rows.Clear();
             AcceptedFiles.Clear();
+            notCompared.Clear();
         }
 
         void HighlightPagesToolStripMenuItemClick(object sender, EventArgs e)

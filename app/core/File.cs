@@ -16,7 +16,7 @@ namespace TIFPDFCounter
             pages = new List<TPCFilePage>(pageCount);
             try
             {
-                FileSize = new FileInfo(Filename).Length;
+                FileSize = new FileInfo(LongPath.ForOpening(Filename)).Length;
             }
             catch
             {
@@ -65,7 +65,7 @@ namespace TIFPDFCounter
         {
             var hex = new System.Text.StringBuilder();
             using (var md5 = MD5.Create())
-            using (var stream = File.OpenRead(Filename))
+            using (var stream = File.OpenRead(LongPath.ForOpening(Filename)))
             {
                 var hash = md5.ComputeHash(stream);
                 foreach (byte b in hash)

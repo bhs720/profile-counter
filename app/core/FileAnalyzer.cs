@@ -199,7 +199,7 @@ namespace TIFPDFCounter
             this.clock = clock ?? (() => DateTime.Now);
 
             string args = PfcToolProtocol.FormatArguments(
-                filename,
+                LongPath.ForOpening(filename),
                 options.PerformColorAnalysis,
                 options.ColorThreshold,
                 options.CheckImagePixels);

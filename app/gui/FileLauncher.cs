@@ -29,7 +29,7 @@ namespace TIFPDFCounter
         private static void Start(IWin32Window owner, string filename, string program, string arguments)
         {
             // Explorer reports nothing when the file is missing; it just opens another folder.
-            if (!File.Exists(filename))
+            if (!File.Exists(LongPath.ForOpening(filename)))
             {
                 ShowError(owner, "This file can't be found. It may have been moved, renamed or deleted, or its drive may be disconnected.\n\n" + filename);
                 return;

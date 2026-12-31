@@ -125,9 +125,12 @@ dependency, so it can be tested without building a Form. **Both use the
 `TIFPDFCounter` namespace** — namespaces span assemblies, so moving a type between them
 changes no `using` statement. Only duplicate *type names* would collide.
 
-1. `MainForm` handles drag-drop, recursively expands dropped folders (`DiscoverFiles`),
+1. `MainForm` handles drag-drop, expands dropped folders (`FileDiscovery`, `app/core`),
    filters out files already summarized (`DropFilter`, `app/core`), and opens a
-   `ProcessWindow` with the result.
+   `ProcessWindow` with the result. `FileDiscovery` reads each folder once even when a
+   junction or symbolic link also leads to it, and lists files under the folder's real
+   path so that `DropFilter` recognises them later. A folder that cannot be read is
+   reported to the user, never skipped silently.
 2. `ProcessWindow` (`app/gui`) is now UI only. It builds `AnalysisOptions` from
    `Settings.Current`, wraps itself in a `ControlDispatcher`, and hands both plus the
    file list to an `AnalysisBatch`. The batch already posts every event through that
@@ -161,7 +164,14 @@ changes no `using` statement. Only duplicate *type names* would collide.
    the unsigned `Size=` pattern both live here.
 6. Completed `TPCFile` results feed `PageSizeCounter` (`app/core`), which buckets pages
    into user-defined `PageSize` ranges (`IsMatch` checks both orientations) plus
-   colour/BW/unknown counts, for the summary grid in `MainForm`.
+   colour/BW/unknown counts, for the summary grid in `MainForm`. `DuplicateFiles`
+   (`app/core`) compares files that may have been moved or deleted since they were counted,
+   so it returns the ones it could not read instead of throwing.
+
+Open files and folders through `LongPath.ForOpening` (`app/core`), and keep the ordinary path
+everywhere else. Without it Windows refuses paths of 260 characters or more, or silently finds
+nothing in them. The test host is exempt from that limit and the app is not, so a test in the
+test process proves nothing about long paths; `LongPathTests` compiles and runs a small program.
 
 ## Tests
 
