@@ -102,7 +102,7 @@ namespace TIFPDFCounter
             {
                 try
                 {
-                    fileLength = (new System.IO.FileInfo(fileName)).Length;
+                    fileLength = (new System.IO.FileInfo(LongPath.ForOpening(fileName))).Length;
                     return true;
                 }
                 catch

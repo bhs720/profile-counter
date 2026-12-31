@@ -60,6 +60,22 @@ namespace TIFPDFCounter.Tests
         }
 
         [PfcToolFact]
+        public void AFileWithAVeryLongPathIsAnalyzed()
+        {
+            string sample = Directory.GetFiles(RepoLayout.TestFilesDirectory, "*.pdf").First();
+            using (var temp = new TempFolder())
+            {
+                string path = temp.AddFile(string.Join(@"\", Enumerable.Repeat(new string('d', 60), 5)) + @"\a.pdf");
+                File.Copy(sample, @"\\?\" + path, true);
+
+                var analyzer = Analyze(path, colorAnalysis: false);
+
+                Assert.False(analyzer.Failed, analyzer.Errors.ToString());
+                Assert.Equal(path, analyzer.Result.Filename);
+            }
+        }
+
+        [PfcToolFact]
         public void EverySamplePdfConformsToTheProtocol()
         {
             string[] files = Directory.GetFiles(RepoLayout.TestFilesDirectory, "*.pdf");

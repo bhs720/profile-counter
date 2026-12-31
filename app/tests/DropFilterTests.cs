@@ -41,6 +41,35 @@ namespace TIFPDFCounter.Tests
             }
         }
 
+        [NetworkDriveFact]
+        public void AFileOnAMappedDriveIsSkippedWhenDroppedByItsNetworkPath()
+        {
+            using (var temp = new TempFolder())
+            using (var drive = TempDrive.ForNetwork(TempDrive.NetworkPath(temp.Path)))
+            {
+                int skipped;
+                var result = Filter(new[] { TempDrive.NetworkPath(temp.Path) + @"\sub\a.pdf" },
+                    new[] { drive.Letter + @"\sub\a.pdf" }, out skipped);
+
+                Assert.Empty(result);
+                Assert.Equal(1, skipped);
+            }
+        }
+
+        [Fact]
+        public void AFileOnADriveThatStandsForAFolderIsSkippedWhenDroppedFromThatFolder()
+        {
+            using (var temp = new TempFolder())
+            using (var drive = TempDrive.ForFolder(temp.Path))
+            {
+                int skipped;
+                var result = Filter(new[] { temp.Combine("a.pdf") }, new[] { drive.Letter + @"\a.pdf" }, out skipped);
+
+                Assert.Empty(result);
+                Assert.Equal(1, skipped);
+            }
+        }
+
         [Fact]
         public void NewFilesKeepTheirOrderAndSpelling()
         {

@@ -16,8 +16,9 @@ namespace TIFPDFCounter
         /// <returns>The new files, in the order and spelling they were first dropped.</returns>
         public static List<string> NewFiles(IEnumerable<string> dropped, IEnumerable<string> accepted, out int skipped)
         {
-            var acceptedFiles = new HashSet<string>(accepted, PathIdentity.Comparer);
-            var seen = new HashSet<string>(PathIdentity.Comparer);
+            var comparer = PathIdentity.NewComparer();
+            var acceptedFiles = new HashSet<string>(accepted, comparer);
+            var seen = new HashSet<string>(comparer);
             var newFiles = new List<string>();
             skipped = 0;
 
