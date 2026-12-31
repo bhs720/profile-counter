@@ -43,6 +43,36 @@ namespace TIFPDFCounter.Tests
             }
         }
 
+        [Theory]
+        [InlineData("system error: read error: Invalid argument")]
+        [InlineData("Page 1: system error: read error: Invalid argument")]
+        public void AFileThatStoppedBeingReadableFailsEvenIfEveryPageWasReported(string message)
+        {
+            // MuPDF carries on as if the file ended there, so the rest of a page is missing
+            // and a color page can be reported as black and white.
+            var h = new Harness();
+            h.GoAndReportOnePage();
+            h.Process.EmitStderr("warning: something else first");
+            h.Process.EmitStderr(message);
+            h.Process.Finish(0, "stdout", "stderr", "exit");
+
+            Assert.True(h.Analyzer.Failed);
+            // The window shows only the start of the messages.
+            Assert.StartsWith("The file could not be read completely.", h.Analyzer.Errors.ToString());
+        }
+
+        [Fact]
+        public void ADamagedStreamInAReadableFileIsNotAFailure()
+        {
+            // MuPDF prints this for damaged contents too, as in libtiff's smallliz.tif.
+            var h = new Harness();
+            h.GoAndReportOnePage();
+            h.Process.EmitStderr("warning: read error; treating as end of file");
+            h.Process.Finish(0, "stdout", "stderr", "exit");
+
+            Assert.False(h.Analyzer.Failed);
+        }
+
         public static IEnumerable<object[]> SignalOrderings()
         {
             yield return new object[] { new[] { "stdout", "stderr", "exit" } };

@@ -17,8 +17,8 @@ namespace TIFPDFCounter
         private readonly List<string> files = new List<string>();
         private readonly List<Problem> problems = new List<Problem>();
         private readonly HashSet<string> visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        private readonly Stack<string> folders = new Stack<string>();
-        private readonly Queue<string> links = new Queue<string>();
+        private readonly Stack<Folder> folders = new Stack<Folder>();
+        private readonly Queue<Folder> links = new Queue<Folder>();
 
         /// <summary>A file or folder that could not be read, so its files are missing.</summary>
         public sealed class Problem
@@ -30,6 +30,23 @@ namespace TIFPDFCounter
             {
                 Path = path;
                 Message = message;
+            }
+        }
+
+        private struct Folder
+        {
+            public readonly string Path;
+
+            /// <summary>
+            /// The path with every link above this folder followed. Worked out from the
+            /// parent's, because asking Windows for each folder is slow over a network.
+            /// </summary>
+            public readonly string RealPath;
+
+            public Folder(string path, string realPath)
+            {
+                Path = path;
+                RealPath = realPath;
             }
         }
 
@@ -66,7 +83,16 @@ namespace TIFPDFCounter
                 if ((attributes & FileAttributes.Directory) == 0)
                     files.Add(item);
                 else
-                    AddFolder(item, attributes);
+                {
+                    // What the path would be if this folder is not itself a link.
+                    string error;
+                    string parent = Path.GetDirectoryName(item);
+                    string realParent = parent == null ? null : GetRealPath(parent, out error);
+                    string realPath = realParent == null
+                        ? GetRealPath(item, out error) ?? Path.GetFullPath(item)
+                        : Path.Combine(realParent, Path.GetFileName(item));
+                    AddFolder(new Folder(item, realPath), attributes);
+                }
             }
             catch (Exception ex)
             {
@@ -74,34 +100,33 @@ namespace TIFPDFCounter
             }
         }
 
-        private void AddFolder(string path, FileAttributes attributes)
+        private void AddFolder(Folder folder, FileAttributes attributes)
         {
             if ((attributes & FileAttributes.ReparsePoint) != 0)
-                links.Enqueue(path);
+                links.Enqueue(folder);
             else
-                folders.Push(path);
+                folders.Push(folder);
         }
 
-        private void ReadFolder(string folder)
+        private void ReadFolder(Folder folder)
         {
+            if (!visited.Add(folder.RealPath))
+                return;
+
             try
             {
-                string error;
-                if (!visited.Add(GetRealPath(folder, out error) ?? Path.GetFullPath(folder)))
-                    return;
-
-                foreach (var entry in new DirectoryInfo(LongPath.ForOpening(folder)).GetFileSystemInfos())
+                foreach (var entry in new DirectoryInfo(LongPath.ForOpening(folder.Path)).GetFileSystemInfos())
                 {
-                    string path = Path.Combine(folder, entry.Name);
+                    string path = Path.Combine(folder.Path, entry.Name);
                     if ((entry.Attributes & FileAttributes.Directory) == 0)
                         files.Add(path);
                     else if (!IsWindowsOwnLink(entry.Attributes))
-                        AddFolder(path, entry.Attributes);
+                        AddFolder(new Folder(path, Path.Combine(folder.RealPath, entry.Name)), entry.Attributes);
                 }
             }
             catch (Exception ex)
             {
-                problems.Add(new Problem(folder, ex.Message));
+                problems.Add(new Problem(folder.Path, ex.Message));
             }
         }
 
@@ -109,24 +134,20 @@ namespace TIFPDFCounter
         /// The files are listed under the folder's real path, so that dropping the same
         /// folder again another way finds them already in the list.
         /// </summary>
-        private void FollowLink(string link)
+        private void FollowLink(Folder link)
         {
             string error;
-            string target = GetRealPath(link, out error);
+            string target = GetRealPath(link.Path, out error);
             if (target == null)
             {
-                problems.Add(new Problem(link, error));
+                problems.Add(new Problem(link.Path, error));
                 return;
             }
 
             // Not every folder marked this way leads elsewhere. OneDrive's do not, and
             // those keep the path they were found by.
-            string parent = Path.GetDirectoryName(link);
-            string realParent = parent == null ? null : GetRealPath(parent, out error);
-            bool leadsElsewhere = realParent == null ||
-                !string.Equals(Path.Combine(realParent, Path.GetFileName(link)), target, StringComparison.OrdinalIgnoreCase);
-
-            ReadFolder(leadsElsewhere ? target : link);
+            bool leadsElsewhere = !string.Equals(link.RealPath, target, StringComparison.OrdinalIgnoreCase);
+            ReadFolder(new Folder(leadsElsewhere ? target : link.Path, target));
         }
 
         /// <summary>

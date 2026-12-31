@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
 
 namespace TIFPDFCounter
 {
@@ -9,10 +11,11 @@ namespace TIFPDFCounter
     /// must use this: when <see cref="DropFilter"/> and <see cref="AnalysisBatch"/> had
     /// rules of their own, a file dropped again in a different spelling was counted twice.
     /// <para>
-    /// Letter case, separator style, relative segments and 8.3 short names are all ignored.
-    /// The comparison is by path alone and never opens the file, so a mapped drive and the
-    /// UNC path behind it, a junction and its target, and two hard links to one file all
-    /// still count as different files.
+    /// Letter case, separator style, relative segments and 8.3 short names are all ignored,
+    /// and a mapped drive is the same as the network path behind it. The comparison never
+    /// opens the file, so a junction and its target, one server under two names, and two hard
+    /// links to one file all still count as different files. <see cref="FileDiscovery"/> takes
+    /// care of junctions.
     /// </para>
     /// </summary>
     public static class PathIdentity
@@ -32,12 +35,51 @@ namespace TIFPDFCounter
             }
         }
 
+        /// <summary>
+        /// Replaces a drive letter that stands for a network path or another folder with what
+        /// it stands for. Windows knows this without contacting the server, so it works while
+        /// the drive is disconnected.
+        /// </summary>
+        private static string WithoutDriveMapping(string path)
+        {
+            if (path.Length < 3 || path[1] != ':' || path[2] != '\\')
+                return path;
+
+            string drive = path.Substring(0, 2);
+            var target = new StringBuilder(32768);
+
+            uint length = (uint)target.Capacity;
+            if (WNetGetConnection(drive, target, ref length) == 0)
+                return target.ToString().TrimEnd('\\') + path.Substring(2);
+
+            // A drive made with subst. Any other drive leads to a device instead.
+            const string folderPrefix = @"\??\";
+            const string networkPrefix = @"\??\UNC\";
+            target.Clear();
+            if (QueryDosDevice(drive, target, (uint)target.Capacity) != 0)
+            {
+                string folder = target.ToString();
+                if (folder.StartsWith(networkPrefix, StringComparison.OrdinalIgnoreCase))
+                    return @"\\" + folder.Substring(networkPrefix.Length).TrimEnd('\\') + path.Substring(2);
+                if (folder.StartsWith(folderPrefix, StringComparison.Ordinal))
+                    return folder.Substring(folderPrefix.Length).TrimEnd('\\') + path.Substring(2);
+            }
+
+            return path;
+        }
+
+        [DllImport("mpr.dll", CharSet = CharSet.Unicode)]
+        private static extern int WNetGetConnection(string localName, StringBuilder remoteName, ref uint length);
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+        private static extern uint QueryDosDevice(string deviceName, StringBuilder targetPath, uint length);
+
         private static string Normalize(string path)
         {
             try
             {
                 // Also expands 8.3 short names, on .NET Framework only. Modern .NET does not.
-                return Path.GetFullPath(path);
+                return WithoutDriveMapping(Path.GetFullPath(path));
             }
             catch
             {

@@ -39,6 +39,8 @@
 						<li>Fixed pages being counted twice when a file already in the list was dropped again with its path written differently, such as in different capitalization</li>
 						<li>Fixed files being skipped without a message when their folder path is very long</li>
 						<li>Fixed files being counted more than once when a dropped folder contains a link (junction) to another folder</li>
+						<li>Fixed files being counted twice when dropped once from a mapped drive and again from its network path</li>
+						<li>A file whose network drive or cloud storage is lost while it is being read is now reported as failed, instead of its color possibly being wrong</li>
 						<li>A folder that cannot be opened no longer stops the folders after it from being counted, and the message now names it</li>
 						<li>Fixed an error that kept new results from being shown when a file already in the list had been moved or deleted</li>
 						<li>Files with special or non-English characters in their names can now be analyzed</li>

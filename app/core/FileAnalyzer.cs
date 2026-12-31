@@ -370,6 +370,15 @@ namespace TIFPDFCounter
                 Fail("pfc-tool.exe exit code: " + exitCode.Value);
             }
 
+            // Checked even when the tool succeeded. MuPDF treats the point where reading
+            // failed as the end of the file, so what follows it is silently missing.
+            if (!Cancelled && ReadingFailed())
+            {
+                Failed = true;
+                lock (errorsLock)
+                    Errors.Insert(0, "The file could not be read completely. Its drive or network may be disconnected, or it may be stored online and not available right now." + Environment.NewLine);
+            }
+
             if (!Failed && !Cancelled)
             {
                 if (Result == null)
@@ -393,17 +402,34 @@ namespace TIFPDFCounter
                 AttachMessages();
         }
 
+        /// <summary>
+        /// Windows itself failed to read the file, as when a network drive is lost partway.
+        /// The similar "read error; treating as end of file" is no evidence of that, because
+        /// MuPDF also prints it for damaged contents.
+        /// </summary>
+        private bool ReadingFailed()
+        {
+            return ErrorLines().Any(line =>
+            {
+                string message;
+                PfcToolProtocol.SplitMessage(line, out message);
+                return message.StartsWith("system error: read error: ", StringComparison.Ordinal);
+            });
+        }
+
+        private string[] ErrorLines()
+        {
+            lock (errorsLock)
+                return Errors.ToString().Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+        }
+
         private void AttachMessages()
         {
-            string[] lines;
-            lock (errorsLock)
-                lines = Errors.ToString().Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
-
             var fileMessages = new List<string>();
             var pageMessages = Result.Pages.Where(p => p.Damaged)
                 .GroupBy(p => p.PageNumber)
                 .ToDictionary(g => g.Key, g => new List<string>());
-            foreach (string line in lines)
+            foreach (string line in ErrorLines())
             {
                 string message;
                 List<string> forPage;

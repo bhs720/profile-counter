@@ -117,6 +117,11 @@ they are printed while looking for a different page. The text is shown when a fi
 the tooltips of a damaged page and its file. Many intact files print messages too, so they never
 mark a file.
 
+One message does fail a file, even with exit code 0: `system error: read error: `, meaning Windows
+could not read it, as when a network drive is lost partway. MuPDF treats that point as the end of
+the file, so a color page can come out black and white. Do not match `read error; treating as end
+of file` instead: MuPDF also prints that for damaged contents.
+
 ## Processing pipeline (C# side)
 
 The managed side is two assemblies. `app/gui` is the WinForms application;
@@ -152,7 +157,7 @@ changes no `using` statement. Only duplicate *type names* would collide.
    caller's stack frame. Events carry a `BatchItem` (index plus filename), which is how
    the GUI maps a result back to a grid row. It also collapses duplicate paths, so no
    file can be counted twice in the totals. It and `DropFilter` both compare paths with
-   `PathIdentity.Comparer`; do not give either its own rule, because the two disagreeing
+   `PathIdentity.Comparer`, which also treats a mapped drive as the network path behind it; do not give either its own rule, because the two disagreeing
    is how a file re-dropped in a different letter case came to be counted twice.
 4. `FileAnalyzer` (`app/core`) owns one `pfc-tool.exe` child through the
    `IPfcToolProcess` seam, accumulates a `TPCFile` from the parsed lines, and completes
